@@ -1,0 +1,294 @@
+// Empfehlungsprogramm: Fahrschulen werben Fahrschulen.
+//
+// So funktioniert es (Entscheidung des Betreibers):
+//   - Jede zahlende Einheit (Fahrschul-Inhaber bzw. eigenstaendiger
+//     Fahrlehrer, siehe abrechnungsZiel) hat einen eigenen Empfehlungscode,
+//     z. B. "K7M2QX", und einen Link fahrsync.de/start.html?ref=K7M2QX.
+//   - Wer sich mit dem Code registriert (oder ihn vor der ersten Zahlung
+//     nachtraegt) und dann zum ersten Mal WIRKLICH bezahlt, loest die
+//     Belohnung aus: Der Werber bekommt einen Gratismonat, der Geworbene
+//     ebenfalls einen (BONUS_*_MONATE unten).
+//   - Erst bei echter Zahlung, nicht schon bei der Registrierung: Sonst
+//     liessen sich mit Wegwerf-Konten beliebig viele Gratismonate erzeugen.
+//
+// Wie der Gratismonat ankommt:
+//   - Stripe: als Guthaben im Kundenkonto. Stripe verrechnet es von selbst
+//     mit der naechsten Monatsrechnung (die dann 0 EUR betraegt - es wird
+//     nichts abgebucht und keine Rechnung erzeugt).
+//   - PayPal: PayPal kennt kein Guthaben. Die naechste Monatszahlung wird
+//     deshalb sofort vollstaendig erstattet; fuer sie entsteht keine
+//     Rechnung, weil das Geld zurueckgeht.
+//   - Noch kein bezahltes Abo: Der Gratismonat wartet und wird beim
+//     Abschluss (Stripe) bzw. bei der ersten Monatszahlung (PayPal) verrechnet.
+//
+// Datenhaltung - beides NUR serverseitig (keine Firestore-Regel, also fuer
+// keinen Browser lesbar oder schreibbar; die App fragt den Stand ueber die
+// Function ab):
+//   empfehlungsCodes/{CODE}     -> wem gehoert der Code
+//   empfehlungen/{billingId}    -> eigener Code, wer hat mich geworben,
+//                                  Zaehler, offene Gratismonate, Verlauf
+//   paypalErstattungen/{saleId} -> Merker, damit eine erneut zugestellte
+//                                  PayPal-Meldung nie doppelt erstattet
+// Der Werber sieht von den Geworbenen nur Zahlen, keine Namen.
+//
+// Fehler im Empfehlungsprogramm duerfen NIE Zahlung, Rechnung oder
+// Freischaltung stoeren - die Aufrufer fangen alles ab.
+
+const { FieldValue } = require('firebase-admin/firestore');
+
+const BONUS_WERBER_MONATE = 1;
+const BONUS_NEUKUNDE_MONATE = 1;
+// Ohne Verwechsler (0/O, 1/I/L) - der Code wird auch abgetippt.
+const CODE_ZEICHEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CODE_LAENGE = 6;
+const VERLAUF_MAX = 30;
+const LINK_BASIS = 'https://fahrsync.de/start.html?ref=';
+
+function codeNormalisieren(eingabe) {
+  return String(eingabe || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+}
+function codeGueltigesFormat(code) {
+  return code.length === CODE_LAENGE && [...code].every(z => CODE_ZEICHEN.includes(z));
+}
+function zufallsCode(zufall = require('crypto').randomBytes) {
+  const b = zufall(CODE_LAENGE);
+  let s = '';
+  for (let i = 0; i < CODE_LAENGE; i++) s += CODE_ZEICHEN[b[i] % CODE_ZEICHEN.length];
+  return s;
+}
+
+const verlaufEintrag = (am, art, extra) => ({ am, art, ...(extra || {}) });
+function verlaufAnhaengen(alt, eintrag) {
+  const v = Array.isArray(alt) ? alt.slice() : [];
+  v.push(eintrag);
+  return v.slice(-VERLAUF_MAX);
+}
+
+// Eigenen Code holen - beim ersten Mal anlegen. Wiederholt aufrufbar, legt
+// nie einen zweiten Code an.
+async function eigenerCode(db, ziel, jetzt = Date.now(), zufall) {
+  const { billingColl, billingId } = ziel;
+  const ref = db.doc(`empfehlungen/${billingId}`);
+  const vorhanden = await ref.get();
+  if (vorhanden.exists && vorhanden.data().code) return vorhanden.data().code;
+  for (let versuch = 0; versuch < 8; versuch++) {
+    const code = zufallsCode(zufall);
+    const codeRef = db.doc(`empfehlungsCodes/${code}`);
+    const erg = await db.runTransaction(async (tx) => {
+      const [eigen, belegt] = await Promise.all([tx.get(ref), tx.get(codeRef)]);
+      if (eigen.exists && eigen.data().code) return eigen.data().code; // parallel angelegt
+      if (belegt.exists) return null;                                 // Zufallstreffer
+      tx.create(codeRef, { billingId, billingColl, angelegtAm: jetzt });
+      tx.set(ref, { code, billingColl, angelegtAm: jetzt }, { merge: true });
+      return code;
+    });
+    if (erg) return erg;
+  }
+  throw new Error('Kein freier Empfehlungscode gefunden');
+}
+
+// Hat dieses Konto schon einmal wirklich bezahlt?
+async function hatBezahlt(db, billingId) {
+  const r = await db.collection('rechnungen').where('empfaengerId', '==', billingId).limit(1).get();
+  return !r.empty;
+}
+
+// Was die App anzeigt. Keine Namen anderer Kunden.
+async function stand(db, ziel, jetzt = Date.now(), zufall) {
+  const code = await eigenerCode(db, ziel, jetzt, zufall);
+  const d = (await db.doc(`empfehlungen/${ziel.billingId}`).get()).data() || {};
+  const geworbenVon = !!(d.geworbenVon && d.geworbenVon.billingId);
+  return {
+    code,
+    link: LINK_BASIS + code,
+    geworben: d.geworben || 0,
+    belohnt: d.belohnt || 0,
+    gratisMonateOffen: d.gutschriftenOffen || 0,
+    gratisMonateGesamt: d.gutschriftenGesamt || 0,
+    geworbenVon,
+    // Nachtragen geht nur, solange noch nie bezahlt wurde.
+    kannCodeEingeben: !geworbenVon && !(await hatBezahlt(db, ziel.billingId)),
+    bonusWerber: BONUS_WERBER_MONATE,
+    bonusNeukunde: BONUS_NEUKUNDE_MONATE,
+  };
+}
+
+// Code eines anderen einloesen (bei der Registrierung oder spaeter, aber
+// vor der ersten Zahlung). Ergebnis als Kennwort, die Aufrufer uebersetzen.
+async function einloesen(db, ziel, eingabe, jetzt = Date.now()) {
+  const code = codeNormalisieren(eingabe);
+  if (!codeGueltigesFormat(code)) return { ergebnis: 'format' };
+  const codeSnap = await db.doc(`empfehlungsCodes/${code}`).get();
+  if (!codeSnap.exists) return { ergebnis: 'unbekannt' };
+  const werber = codeSnap.data();
+  if (werber.billingId === ziel.billingId) return { ergebnis: 'eigener' };
+  if (await hatBezahlt(db, ziel.billingId)) return { ergebnis: 'schon-kunde' };
+
+  const eigenRef = db.doc(`empfehlungen/${ziel.billingId}`);
+  const werberRef = db.doc(`empfehlungen/${werber.billingId}`);
+  return db.runTransaction(async (tx) => {
+    const eigen = await tx.get(eigenRef);
+    const e = eigen.exists ? eigen.data() : {};
+    if (e.geworbenVon && e.geworbenVon.billingId) {
+      return { ergebnis: e.geworbenVon.code === code ? 'schon-eingeloest' : 'schon-anderer' };
+    }
+    tx.set(eigenRef, {
+      billingColl: ziel.billingColl,
+      geworbenVon: { billingId: werber.billingId, billingColl: werber.billingColl, code, am: jetzt },
+    }, { merge: true });
+    tx.set(werberRef, { geworben: FieldValue.increment(1) }, { merge: true });
+    return { ergebnis: 'eingeloest' };
+  });
+}
+
+// Neue Rechnung = echte Zahlung. War das die erste Zahlung eines
+// Geworbenen, gibt es die Belohnung - genau einmal (Merker bonusErteilt).
+// Liefert die Konten zurueck, deren Gratismonate jetzt verrechnet werden
+// sollen.
+async function zahlungEingegangen(db, billingId, rechnungId, betrag, jetzt = Date.now()) {
+  if (!billingId || !(Number(betrag) > 0)) return [];
+  const eigenRef = db.doc(`empfehlungen/${billingId}`);
+  return db.runTransaction(async (tx) => {
+    const eigen = await tx.get(eigenRef);
+    if (!eigen.exists) return [];
+    const e = eigen.data();
+    const von = e.geworbenVon;
+    if (!von || !von.billingId || e.bonusErteilt) return [];
+    const werberRef = db.doc(`empfehlungen/${von.billingId}`);
+    const werber = await tx.get(werberRef);
+    const w = werber.exists ? werber.data() : {};
+
+    tx.set(werberRef, {
+      belohnt: FieldValue.increment(1),
+      gutschriftenOffen: FieldValue.increment(BONUS_WERBER_MONATE),
+      gutschriftenGesamt: FieldValue.increment(BONUS_WERBER_MONATE),
+      verlauf: verlaufAnhaengen(w.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_WERBER_MONATE, grund: 'empfehlung' })),
+    }, { merge: true });
+    const eigenNeu = { bonusErteilt: true, bonusAm: jetzt, bonusRechnung: rechnungId || null };
+    if (BONUS_NEUKUNDE_MONATE > 0) {
+      eigenNeu.gutschriftenOffen = FieldValue.increment(BONUS_NEUKUNDE_MONATE);
+      eigenNeu.gutschriftenGesamt = FieldValue.increment(BONUS_NEUKUNDE_MONATE);
+      eigenNeu.verlauf = verlaufAnhaengen(e.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_NEUKUNDE_MONATE, grund: 'neukunde' }));
+    }
+    tx.set(eigenRef, eigenNeu, { merge: true });
+    const ziele = [{ billingColl: von.billingColl, billingId: von.billingId }];
+    if (BONUS_NEUKUNDE_MONATE > 0) ziele.push({ billingColl: e.billingColl || null, billingId });
+    return ziele;
+  });
+}
+
+// Monatspreis des laufenden Tarifs (ohne Einrichtungsgebuehr).
+function monatspreis(b, plans) {
+  const p = plans[b.abo];
+  if (!p) return 0;
+  return b.aboPlaner ? p.pricePlaner : p.price;
+}
+
+// Offene Gratismonate bei Stripe als Guthaben einbuchen. Bei PayPal passiert
+// hier nichts - dort wird die naechste Zahlung erstattet
+// (paypalZahlungVerrechnen). Ohne laufendes Stripe-Abo bleiben sie offen.
+//
+// Reihenfolge: erst in der Datenbank als verrechnet vermerken, dann Stripe
+// beauftragen (mit festem Idempotenz-Schluessel, eine Wiederholung bucht
+// nicht doppelt). Scheitert Stripe, wird der Vermerk zurueckgenommen.
+async function gutschriftenAnwenden(db, ziel, anbieter, plans, jetzt = Date.now()) {
+  const { billingId } = ziel;
+  const coll = ziel.billingColl || 'fahrschulen';
+  let bSnap = await db.doc(`${coll}/${billingId}`).get();
+  if (!bSnap.exists && !ziel.billingColl) bSnap = await db.doc(`users/${billingId}`).get();
+  if (!bSnap.exists) return { ergebnis: 'kein-konto' };
+  const b = bSnap.data();
+  if (b.aboZahlungsart !== 'stripe' || !b.aboSubscriptionId || b.aboStatus === 'gekuendigt') {
+    return { ergebnis: 'wartet' };
+  }
+  const preis = monatspreis(b, plans);
+  if (!(preis > 0)) return { ergebnis: 'wartet' };
+
+  const ref = db.doc(`empfehlungen/${billingId}`);
+  const reserviert = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const d = s.exists ? s.data() : {};
+    const n = d.gutschriftenOffen || 0;
+    if (n < 1) return null;
+    const lauf = (d.stripeBuchungen || 0) + 1;
+    tx.set(ref, {
+      gutschriftenOffen: 0,
+      stripeBuchungen: lauf,
+      verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(jetzt, 'verrechnet-stripe', { monate: n })),
+    }, { merge: true });
+    return { n, lauf };
+  });
+  if (!reserviert) return { ergebnis: 'nichts-offen' };
+
+  const cent = Math.round(preis * 100) * reserviert.n;
+  try {
+    await anbieter.stripeGuthaben(b.aboSubscriptionId, cent, `empfehlung-${billingId}-${reserviert.lauf}`,
+      `FahrSync Empfehlungsprogramm: ${reserviert.n} Gratismonat${reserviert.n === 1 ? '' : 'e'}`);
+    return { ergebnis: 'stripe-guthaben', monate: reserviert.n, cent };
+  } catch (err) {
+    await db.runTransaction(async (tx) => {
+      const s = await tx.get(ref);
+      const d = s.exists ? s.data() : {};
+      tx.set(ref, {
+        gutschriftenOffen: FieldValue.increment(reserviert.n),
+        verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'stripe-fehlgeschlagen', { monate: reserviert.n })),
+      }, { merge: true });
+    });
+    throw err;
+  }
+}
+
+// PayPal-Monatszahlung eingegangen: Ist ein Gratismonat offen, wird genau
+// diese Zahlung vollstaendig erstattet. Rueckgabe { erstattet: true } heisst
+// fuer den Webhook: KEINE Rechnung anlegen (das Geld geht zurueck).
+//
+// Nur reine Monatszahlungen in Hoehe des Monatspreises - eine Zahlung mit
+// Einrichtungsgebuehr bleibt unangetastet, der Gratismonat wartet auf die
+// naechste.
+async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anbieter, jetzt = Date.now()) {
+  if (!billingId || !saleId || !(preis > 0)) return { erstattet: false };
+  if (Math.abs(Number(betrag) - Number(preis)) > 0.005) return { erstattet: false };
+  const ref = db.doc(`empfehlungen/${billingId}`);
+  const merkerRef = db.doc(`paypalErstattungen/${saleId}`);
+
+  const r = await db.runTransaction(async (tx) => {
+    const [s, merker] = await Promise.all([tx.get(ref), tx.get(merkerRef)]);
+    if (merker.exists) return { schon: true };
+    const d = s.exists ? s.data() : {};
+    if ((d.gutschriftenOffen || 0) < 1) return { nichts: true };
+    tx.create(merkerRef, { billingId, betrag: Number(betrag), status: 'laeuft', am: jetzt });
+    tx.set(ref, { gutschriftenOffen: FieldValue.increment(-1) }, { merge: true });
+    return { reserviert: true };
+  });
+  // Erneut zugestellte Meldung zu einer bereits erstatteten Zahlung: wieder
+  // keine Rechnung - und schon gar keine zweite Erstattung.
+  if (r.schon) return { erstattet: true, wiederholung: true };
+  if (r.nichts) return { erstattet: false };
+
+  try {
+    await anbieter.paypalErstatten(saleId);
+  } catch (err) {
+    // Erstattung gescheitert: Gratismonat zurueck, normal weiter (Rechnung).
+    await db.runTransaction(async (tx) => {
+      tx.delete(merkerRef);
+      tx.set(ref, { gutschriftenOffen: FieldValue.increment(1) }, { merge: true });
+    });
+    return { erstattet: false, fehler: String((err && err.message) || err) };
+  }
+  await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const d = s.exists ? s.data() : {};
+    tx.update(merkerRef, { status: 'erstattet', erstattetAm: Date.now() });
+    tx.set(ref, {
+      verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'verrechnet-paypal', { monate: 1, saleId })),
+    }, { merge: true });
+  });
+  return { erstattet: true };
+}
+
+module.exports = {
+  BONUS_WERBER_MONATE, BONUS_NEUKUNDE_MONATE, CODE_ZEICHEN, CODE_LAENGE, LINK_BASIS,
+  codeNormalisieren, codeGueltigesFormat, zufallsCode,
+  eigenerCode, stand, einloesen, zahlungEingegangen, gutschriftenAnwenden,
+  paypalZahlungVerrechnen, monatspreis,
+};

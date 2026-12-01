@@ -1851,6 +1851,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         <label class="form-label">Passwort (min. 8 Zeichen)</label>
         <input class="form-input" id="reg-pw" type="password" placeholder="••••••••" autocomplete="new-password">
       </div>
+      <!-- Empfehlungscode (optional) - aus dem Empfehlungslink vorausgefuellt -->
+      <div class="form-group">
+        <label class="form-label" for="reg-empfehlung">Empfehlungscode <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <input class="form-input" id="reg-empfehlung" type="text" autocomplete="off" placeholder="z. B. K7M2QX" autocapitalize="characters" maxlength="12">
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:5px">Von einer anderen Fahrschule empfohlen? Dann bekommst du nach deiner ersten Zahlung einen Monat gratis.</div>
+      </div>
       <!-- Fahrschul-Code (nur für Fahrlehrer, optional) -->
       <div class="form-group" id="reg-fscode-wrap" style="display:none">
         <label class="form-label">Fahrschul-Code <span style="color:var(--muted);font-weight:400">(optional)</span></label>
@@ -2429,6 +2435,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <button class="btn-sheet-cancel" onclick="document.getElementById('abo-verwalten-modal').classList.remove('open')" style="margin-top:16px">Schließen</button>
   </div>
 </div>
+<div class="modal-overlay" id="empfehlung-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="sheet-title" style="margin:0">🎁 Weiterempfehlen</div>
+      <button class="btn-icon-sm" aria-label="Schließen" onclick="document.getElementById('empfehlung-modal').classList.remove('open')">✕</button>
+    </div>
+    <div id="empfehlung-inhalt" style="font-size:0.85rem;line-height:1.6;color:var(--muted)"></div>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('empfehlung-modal').classList.remove('open')" style="margin-top:16px">Schließen</button>
+  </div>
+</div>
 <div class="modal-overlay" id="invite-modal" onclick="closeModal(event)">
   <div class="modal-sheet">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -2557,6 +2573,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <button class="btn-sheet-cancel" onclick="exportAlleDaten()" style="background:var(--surface2);margin-bottom:8px">💾 Alle Daten exportieren (Backup)</button>
     <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openImpressum()" style="background:var(--surface2);margin-bottom:12px">📄 Impressum</button>
     <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openMeineRechnungen()" style="background:var(--surface2);margin-bottom:8px">🧾 Meine Rechnungen</button>
+    <button class="btn-sheet-cancel" id="btn-empfehlung-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openEmpfehlung()">🎁 Weiterempfehlen &amp; Gratismonate</button>
     <button class="btn-sheet-cancel" id="btn-invite-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openInviteModal()">👥 Fahrlehrer einladen</button>
     <button class="btn-sheet-cancel" id="btn-abo-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');aboVerwaltenOeffnen()">💳 Abo verwalten &amp; kündigen</button>
     <!-- DSGVO Art. 17: Recht auf Löschung, vom Nutzer selbst auslösbar -->
@@ -4010,6 +4027,7 @@ window.doRegister = async () => {
   const username = document.getElementById('reg-username').value.trim();
   const pw = document.getElementById('reg-pw').value;
   const fsCode = (document.getElementById('reg-fscode')?.value || '').trim().toUpperCase();
+  const empfCode = (document.getElementById('reg-empfehlung')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const btn = document.getElementById('btn-register');
   if (!name || !email || !username || !pw) { setAuthError('Bitte alle Felder ausfüllen.'); return; }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setAuthError('Bitte eine gültige E-Mail-Adresse eingeben.'); return; }
@@ -4144,6 +4162,14 @@ window.doRegister = async () => {
       });
     }
 
+    // Empfehlungscode: vormerken und gleich einloesen. Klappt das jetzt nicht
+    // (Netz, Server), versucht es die App beim naechsten Start erneut. Die
+    // Registrierung selbst haengt nie davon ab.
+    if (empfCode) {
+      try { localStorage.setItem('fs_empfehlung_offen', empfCode); } catch(e) {}
+      empfehlungNachtragen();
+    }
+
     // AUDIT-FIX: Nicht auf den asynchronen onAuthStateChanged-Wettlauf mit
     // der Selbstheilung verlassen (die faelschlich ein Dokument OHNE das
     // Kennzeichen anlegen koennte, falls sie zuerst zuschlaegt). Nach
@@ -4188,6 +4214,147 @@ function sendRegistrationNotification({ name, email, username, typ, code }) {
   } catch(e) { console.error('EmailJS Init:', e); }
 }
 
+
+/* ==== EMPFEHLUNGSPROGRAMM (functions/empfehlung.js) ====
+   Jede Fahrschule bzw. jeder eigenstaendige Fahrlehrer hat einen eigenen
+   Code und Link. Bezahlt die geworbene Fahrschule zum ersten Mal, bekommen
+   beide einen Monat gratis. Alles Rechnen passiert auf dem Server; die App
+   zeigt nur an und reicht Codes weiter. Aufruf ueber
+   kontoLoeschungBeantragen mit einer empfehlung-Aktion (siehe aboAufruf). */
+const empfehlungAufruf = (daten) => httpsCallable(fns, 'kontoLoeschungBeantragen')(daten).then(r => r.data);
+
+// Code aus dem Empfehlungslink (start.html oder index.html ?ref=...) merken.
+try {
+  const __ref = new URLSearchParams(location.search).get('ref');
+  const __code = (__ref || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  if (__code) localStorage.setItem('fs_empfehlung', JSON.stringify({ code: __code, am: Date.now() }));
+} catch(e) {}
+function gemerkterEmpfehlungscode() {
+  try {
+    const d = JSON.parse(localStorage.getItem('fs_empfehlung') || 'null');
+    if (d && d.code && Date.now() - (d.am || 0) < 90 * 864e5) return d.code;
+  } catch(e) {}
+  return '';
+}
+try {
+  const feld = document.getElementById('reg-empfehlung');
+  if (feld && !feld.value) feld.value = gemerkterEmpfehlungscode();
+} catch(e) {}
+
+// Bei der Registrierung eingegebenen Code einloesen - beim ersten Mal direkt
+// nach der Registrierung, sonst beim naechsten Start. Nur einmal je Sitzung.
+let __empfehlungVersucht = false;
+async function empfehlungNachtragen() {
+  let code = '';
+  try { code = localStorage.getItem('fs_empfehlung_offen') || ''; } catch(e) {}
+  if (!code || __empfehlungVersucht || window.__DEMO) return;
+  __empfehlungVersucht = true;
+  try {
+    const r = await empfehlungAufruf({ aktion: 'empfehlung-einloesen', code });
+    // Endgueltige Antworten: nicht noch einmal versuchen. Nur "zu viele
+    // Versuche" darf es spaeter erneut probieren.
+    if (r.ergebnis !== 'zu-viele') {
+      try { localStorage.removeItem('fs_empfehlung_offen'); localStorage.removeItem('fs_empfehlung'); } catch(e) {}
+    }
+    if (r.ok && r.ergebnis === 'eingeloest') toast('🎁 Empfehlungscode eingetragen – nach deiner ersten Zahlung bekommst du einen Monat gratis.');
+    else if (!r.ok && r.meldung && r.ergebnis !== 'kein-inhaber') toast('ℹ️ ' + r.meldung);
+  } catch(e) {
+    console.warn('Empfehlungscode einloesen:', e);   // naechster Start versucht es erneut
+  }
+}
+
+function empfehlungZeichnen(st) {
+  const box = document.getElementById('empfehlung-inhalt'); if (!box) return;
+  if (!st || !st.ok) {
+    box.innerHTML = '<div style="background:var(--surface2);border-radius:10px;padding:12px;color:var(--text)">'
+      + escHtml((st && st.meldung) || 'Das Empfehlungsprogramm ist gerade nicht erreichbar.') + '</div>';
+    return;
+  }
+  const kachel = (zahl, text) => `<div style="flex:1;min-width:0;background:var(--surface2);border-radius:12px;padding:10px 6px;text-align:center">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.35rem;color:var(--text)">${zahl}</div>
+      <div style="font-size:0.68rem;line-height:1.3">${text}</div></div>`;
+  const teilen = navigator.share
+    ? `<button class="btn-main" style="margin-top:10px" onclick="empfehlungTeilen()">📤 Link teilen</button>` : '';
+  const offen = st.gratisMonateOffen > 0
+    ? `<div style="margin-top:10px;background:rgba(63,185,80,0.12);border:1px solid rgba(63,185,80,0.4);border-radius:10px;padding:10px 12px;color:var(--text)">🎉 <b>${st.gratisMonateOffen} Gratismonat${st.gratisMonateOffen === 1 ? '' : 'e'}</b> offen – wird mit deiner nächsten Abbuchung verrechnet.</div>` : '';
+  const eingeben = st.kannCodeEingeben ? `
+    <div style="height:1px;background:var(--border);margin:16px 0 12px"></div>
+    <div style="font-weight:700;color:var(--text);margin-bottom:6px">Selbst empfohlen worden?</div>
+    <div style="display:flex;gap:8px">
+      <input class="form-input" id="empf-eingabe" type="text" autocomplete="off" placeholder="Code, z. B. K7M2QX" autocapitalize="characters" maxlength="12" style="flex:1;min-width:0;margin:0" value="${escHtml(gemerkterEmpfehlungscode())}">
+      <button class="btn-sheet-ok" style="flex:0 0 auto;padding:0 16px" onclick="empfehlungEintragen()">Eintragen</button>
+    </div>
+    <div style="font-size:0.72rem;margin-top:5px">Geht nur vor deiner ersten Zahlung.</div>`
+    : (st.geworbenVon ? '<div style="margin-top:14px;font-size:0.78rem">✓ Du bist über eine Empfehlung dabei.</div>' : '');
+  box.innerHTML = `
+    <p style="margin:6px 0 14px">Empfiehl FahrSync anderen Fahrschulen und Fahrlehrern. Sobald sie zum ersten Mal bezahlen, bekommt ihr <b style="color:var(--text)">beide einen Monat gratis</b>. Ohne Obergrenze.</p>
+    <div style="background:var(--surface2);border:1px dashed var(--accent);border-radius:14px;padding:14px;text-align:center">
+      <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em">Dein Empfehlungscode</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;letter-spacing:0.12em;color:var(--text);margin:2px 0">${escHtml(st.code)}</div>
+      <div style="font-size:0.75rem;word-break:break-all">${escHtml(st.link)}</div>
+    </div>
+    ${teilen}
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn-sheet-cancel" style="flex:1;margin:0;background:var(--surface2)" onclick="empfehlungKopieren('link')">📋 Link kopieren</button>
+      <button class="btn-sheet-cancel" style="flex:1;margin:0;background:var(--surface2)" onclick="empfehlungWhatsapp()">💬 WhatsApp</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      ${kachel(st.geworben, 'registriert')}
+      ${kachel(st.belohnt, 'zahlende Kunden')}
+      ${kachel(st.gratisMonateGesamt, 'Gratismonate')}
+    </div>
+    ${offen}
+    ${eingeben}
+    <details style="margin-top:14px;font-size:0.72rem;line-height:1.55">
+      <summary style="cursor:pointer;color:var(--text)">So funktioniert's</summary>
+      <div style="margin-top:6px">Ein Gratismonat ist ein Monatsbeitrag deines aktuellen Tarifs (ohne Einrichtungsgebühr). Er wird gutgeschrieben, sobald die empfohlene Fahrschule ihre erste Zahlung geleistet hat – die Testphase allein zählt noch nicht. Bei Zahlung per Karte oder Lastschrift wird er mit der nächsten Abbuchung verrechnet, bei PayPal wird die nächste Monatszahlung erstattet. Ohne laufendes Abo wartet er, bis du eines abschließt. Keine Barauszahlung; eigene Zweitkonten zählen nicht.</div>
+    </details>`;
+}
+let __empfehlungStand = null;
+window.openEmpfehlung = async () => {
+  document.getElementById('empfehlung-modal').classList.add('open');
+  const box = document.getElementById('empfehlung-inhalt');
+  if (window.__DEMO) { if (box) box.innerHTML = '<div style="background:var(--surface2);border-radius:10px;padding:12px;color:var(--text)">In der Demo gibt es keinen Empfehlungscode. Nach der Registrierung findest du deinen eigenen hier.</div>'; return; }
+  if (box && !__empfehlungStand) box.innerHTML = '<div style="color:var(--muted)">Wird geladen…</div>';
+  else if (__empfehlungStand) empfehlungZeichnen(__empfehlungStand);
+  try { __empfehlungStand = await empfehlungAufruf({ aktion: 'empfehlung-stand' }); empfehlungZeichnen(__empfehlungStand); }
+  catch (e) { console.warn('empfehlung-stand', e); if (!__empfehlungStand) empfehlungZeichnen(null); }
+};
+function empfehlungText() {
+  const st = __empfehlungStand || {};
+  return 'Ich nutze FahrSync für meine Fahrschule – Schülerkartei, Ausbildungsnachweis und Kalender auf dem Handy. '
+    + 'Mit meinem Code ' + st.code + ' bekommst du nach deiner ersten Zahlung einen Monat gratis: ' + st.link;
+}
+window.empfehlungTeilen = async () => {
+  const st = __empfehlungStand; if (!st) return;
+  try { await navigator.share({ title: 'FahrSync', text: empfehlungText(), url: st.link }); }
+  catch (e) { if (e && e.name !== 'AbortError') empfehlungKopieren('link'); }
+};
+window.empfehlungKopieren = async () => {
+  const st = __empfehlungStand; if (!st) return;
+  try { await navigator.clipboard.writeText(empfehlungText()); toast('📋 Text mit Link kopiert'); }
+  catch (e) { prompt('Zum Kopieren:', st.link); }
+};
+window.empfehlungWhatsapp = () => {
+  const st = __empfehlungStand; if (!st) return;
+  window.open('https://wa.me/?text=' + encodeURIComponent(empfehlungText()), '_blank', 'noopener');
+};
+let __empfEintragLaeuft = false;
+window.empfehlungEintragen = async () => {
+  if (__empfEintragLaeuft) return;
+  const code = (document.getElementById('empf-eingabe')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code) { toast('Bitte einen Code eingeben.'); return; }
+  __empfEintragLaeuft = true;
+  try {
+    const r = await empfehlungAufruf({ aktion: 'empfehlung-einloesen', code });
+    if (r.ok) {
+      __empfehlungStand = r; empfehlungZeichnen(r);
+      try { localStorage.removeItem('fs_empfehlung'); localStorage.removeItem('fs_empfehlung_offen'); } catch(e) {}
+      toast('🎁 Eingetragen – nach deiner ersten Zahlung bekommst du einen Monat gratis.');
+    } else toast('⚠️ ' + (r.meldung || 'Der Code konnte nicht eingetragen werden.'));
+  } catch (e) { console.warn('empfehlung-einloesen', e); toast('⚠️ Gerade nicht erreichbar. Bitte später erneut versuchen.'); }
+  finally { __empfEintragLaeuft = false; }
+};
 
 /* ==== FAHRLEHRER-EINLADUNGEN (Fahrschule → Link → Registrierung) ==== */
 window.__inviteData = null;
@@ -4467,6 +4634,7 @@ async function loadAboStatus(uid) {
       window.__billingDocRef = null;
     }
     try { ladeFsAdresseStatus(); } catch(e) {}
+    if (window.__billingOwner) empfehlungNachtragen();
 
     let src = data;
     if (window.__billingScope === 'fahrschule') {
@@ -4561,6 +4729,8 @@ function updateAboUI() {
   if (upgradeBtn) upgradeBtn.style.display = (!wirktAlsPro && (aboStatus === 'free' || aboStatus === 'bestand') && window.__billingOwner) ? 'block' : 'none';
   const aboBtn = document.getElementById('btn-abo-settings');
   if (aboBtn) aboBtn.style.display = window.__billingOwner ? 'block' : 'none';
+  const empfBtn = document.getElementById('btn-empfehlung-settings');
+  if (empfBtn) empfBtn.style.display = window.__billingOwner ? 'block' : 'none';
   const stand = document.getElementById('abo-kuendigung-stand');
   if (stand) {
     if (window.__aboEndetAm) {
@@ -5375,7 +5545,8 @@ function zeigeAbgemeldetAnsicht() {
     // gleich die Registrierung, ?start=demo die Demo. Nur beim ersten
     // Abmelde-Zustand nach dem Laden, damit ein spaeteres Abmelden normal
     // auf "Anmelden" landet.
-    const einstieg = !window.__einstiegGenutzt && new URLSearchParams(location.search).get('start');
+    const __q = new URLSearchParams(location.search);
+    const einstieg = !window.__einstiegGenutzt && (__q.get('start') || (__q.get('ref') ? 'registrieren' : null));
     window.__einstiegGenutzt = true;
     if (einstieg === 'registrieren') switchTab('register');
     else if (einstieg === 'demo') { switchTab('login'); setTimeout(() => { try { startDemo(); } catch(e) {} }, 0); }

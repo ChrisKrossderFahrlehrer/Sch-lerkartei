@@ -63,6 +63,9 @@
   .knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 12px; font-weight: 800; font-size: 1rem; text-decoration: none; }
   .knopf.haupt { background: var(--gelb); color: #16191e; }
   .knopf.haupt:hover { background: #f7c440; }
+  /* Empfehlungslink (?ref=CODE): Hinweis ueber den Knoepfen */
+  .empfohlen { display: none; margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: rgba(240,180,41,0.12); border: 1px solid rgba(240,180,41,0.45); font-size: 0.95rem; line-height: 1.5; }
+  .empfohlen b { color: var(--gelb); }
   .knopf.neben { border: 1.5px solid var(--kante); color: var(--weiss); }
   .knopf.neben:hover { border-color: var(--grau); }
   .hinweis { font-size: 0.92rem; color: var(--grau); margin: 16px 0 0; }
@@ -190,6 +193,7 @@
           Ausbildungsstand, Fahrstunden-Protokoll mit Unterschrift und Pflichtfahrten – für jeden
           Schüler an einem Ort, auf dem Handy. Statt Karteikarte, Papiernachweis und Notizzettel.
         </p>
+        <div class="empfohlen" id="empfohlen">🎁 Du wurdest von einer Fahrschule empfohlen. Registriere dich mit dem Code <b id="empfohlen-code"></b> – nach deiner ersten Zahlung bekommst du <b>einen Monat gratis</b>.</div>
         <div class="knoepfe">
           <a class="knopf haupt" href="./index.html?start=registrieren">14 Tage kostenlos testen</a>
           <a class="knopf neben" href="./index.html?start=demo">Demo ansehen</a>
@@ -376,5 +380,23 @@
     <a href="./avv.html">AVV</a>
   </footer>
 </div>
+<script>
+// Empfehlungslink: Code merken (gleiche Seite wie die App, also bekommt die
+// Registrierung ihn mit) und den Hinweis zeigen. Ohne localStorage bleibt
+// der Code in den Knoepfen zur Registrierung erhalten.
+(function () {
+  try {
+    var roh = new URLSearchParams(location.search).get('ref');
+    if (!roh) return;
+    var code = roh.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (!code) return;
+    try { localStorage.setItem('fs_empfehlung', JSON.stringify({ code: code, am: Date.now() })); } catch (e) {}
+    document.getElementById('empfohlen-code').textContent = code;
+    document.getElementById('empfohlen').style.display = 'block';
+    var links = document.querySelectorAll('a[href="./index.html?start=registrieren"]');
+    for (var i = 0; i < links.length; i++) links[i].href = './index.html?start=registrieren&ref=' + encodeURIComponent(code);
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
