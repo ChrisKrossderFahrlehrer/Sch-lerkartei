@@ -2123,9 +2123,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         <div style="font-weight:700">✏️ Name ändern</div>
         <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Vor- und Nachname korrigieren</div>
       </button>
+      <button onclick="document.getElementById('options-modal').classList.remove('open');openAmtlicherNachweis()" class="klasse-choice-btn">
+        <div style="font-weight:700">📄 Amtlicher Ausbildungsnachweis</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Nach Anlage 3 DV-FahrlG – zum Drucken oder als PDF</div>
+      </button>
       <button onclick="document.getElementById('options-modal').classList.remove('open');exportPDF()" class="klasse-choice-btn">
-        <div style="font-weight:700">📋 Ausbildungsnachweis als PDF</div>
-        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">ADK-Stand, Pflichtfahrten & Protokoll exportieren</div>
+        <div style="font-weight:700">📋 Ausbildungsstand als PDF</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">ADK-Stand, Pflichtfahrten & Protokoll – Übersicht</div>
       </button>
       <button onclick="document.getElementById('options-modal').classList.remove('open');openDatenexport()" class="klasse-choice-btn">
         <div style="font-weight:700">📤 Daten exportieren (DSGVO)</div>
@@ -2359,6 +2363,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <!-- Formular (erscheint nach Datum-Wahl) -->
     <div id="proto-form" style="display:none;padding:14px 16px">
 
+      <!-- Art, Beginn und Dauer: Pflichtangaben im amtlichen Ausbildungsnachweis
+           (Anlage 3 DV-FahrlG). Nur bei gefahrenen Stunden. -->
+      <div id="proto-form-nachweis" class="form-group">
+        <label class="form-label" for="inp-proto-kat">Art der Fahrstunde</label>
+        <select class="form-input" id="inp-proto-kat"></select>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div style="flex:1;min-width:0"><label class="form-label" for="inp-proto-beginn">Beginn</label><input class="form-input" id="inp-proto-beginn" type="time" step="300"></div>
+          <div style="flex:1;min-width:0"><label class="form-label" for="inp-proto-min">Dauer (Minuten)</label>
+            <input class="form-input" id="inp-proto-min" type="number" inputmode="numeric" min="5" max="600" step="5"></div>
+        </div>
+        <div id="proto-min-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+      </div>
+
       <!-- Bewertung (nur bei Fahrstunde) -->
       <div id="proto-form-bewertung" class="form-group">
         <label class="form-label">Bewertung der Stunde</label>
@@ -2441,6 +2458,63 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <button class="btn-sheet-cancel" onclick="document.getElementById('abo-verwalten-modal').classList.remove('open')" style="margin-top:16px">Schließen</button>
   </div>
 </div>
+<!-- DAUER EINER FAHRSTUNDE (je Fahrlehrer einstellbar) -->
+<div class="modal-overlay" id="stunden-dauer-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="sheet-title">⏱️ Dauer einer Fahrstunde</div>
+    <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin:-4px 0 14px">Wie lange dauert bei euch eine Fahrstunde? Diese Dauer ist beim Eintragen vorausgewählt – jede einzelne Stunde lässt sich trotzdem anpassen. Der Ausbildungsnachweis rechnet die Pflichtfahrten wie vorgeschrieben in 45-Minuten-Einheiten.</div>
+    <div class="form-group"><label class="form-label" for="inp-stunden-dauer">Minuten</label>
+      <input class="form-input" id="inp-stunden-dauer" type="number" inputmode="numeric" min="5" max="600" step="5"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px">
+      <button type="button" class="mangel-chip" onclick="document.getElementById('inp-stunden-dauer').value='45'">45</button>
+      <button type="button" class="mangel-chip" onclick="document.getElementById('inp-stunden-dauer').value='50'">50</button>
+      <button type="button" class="mangel-chip" onclick="document.getElementById('inp-stunden-dauer').value='60'">60</button>
+      <button type="button" class="mangel-chip" onclick="document.getElementById('inp-stunden-dauer').value='90'">90</button>
+    </div>
+    <button class="btn-main" onclick="speichereStundenDauer()">💾 Speichern</button>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('stunden-dauer-modal').classList.remove('open')" style="margin-top:8px;width:100%">Abbrechen</button>
+  </div>
+</div>
+<!-- GEPLANTE FAHRSTUNDEN: Vorgabe je Klasse und je Schueler -->
+<div class="modal-overlay" id="ziel-vorgaben-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="sheet-title">🎯 Geplante Fahrstunden je Klasse</div>
+    <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin:-4px 0 14px">Wie viele Fahrstunden plant ihr üblicherweise? Gilt für neue Schüler und beim Klassenwechsel. Bei jedem Schüler lässt sich die Zahl in der Akte einzeln ändern (auf „von … Std.“ tippen). Die Prüfungsampel zeigt Grün erst, wenn diese Zahl erreicht ist.</div>
+    <div id="ziel-vorgaben-felder" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 14px;font-size:0.8rem;line-height:1.45;cursor:pointer">
+      <input type="checkbox" id="ziel-vorgaben-bestand" style="width:20px;height:20px;flex-shrink:0;margin-top:1px">
+      <span>Auch bei bestehenden Schülern übernehmen, die noch die bisherige Vorgabe haben (einzeln geänderte Zahlen bleiben)</span>
+    </label>
+    <button class="btn-main" onclick="speichereZielVorgaben()">💾 Speichern</button>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('ziel-vorgaben-modal').classList.remove('open')" style="margin-top:8px;width:100%">Abbrechen</button>
+  </div>
+</div>
+<div class="modal-overlay" id="ziel-schueler-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="sheet-title">🎯 Geplante Fahrstunden</div>
+    <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin:-4px 0 14px" id="ziel-schueler-text"></div>
+    <div class="form-group"><label class="form-label" for="inp-ziel-schueler">Anzahl Fahrstunden</label>
+      <input class="form-input" id="inp-ziel-schueler" type="number" inputmode="numeric" min="1" max="200" step="1"></div>
+    <button class="btn-main" onclick="speichereZielSchueler()">💾 Speichern</button>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('ziel-schueler-modal').classList.remove('open')" style="margin-top:8px;width:100%">Abbrechen</button>
+  </div>
+</div>
+<!-- AMTLICHER AUSBILDUNGSNACHWEIS (Anlage 3 DV-FahrlG) -->
+<div class="modal-overlay" id="an-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="sheet-title">📄 Amtlicher Ausbildungsnachweis</div>
+    <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin:-4px 0 12px">Nach dem Muster in Anlage 3 DV-FahrlG (§ 31 Abs. 1 FahrlG, § 6 Abs. 2 FahrschAusbO). Die Fahrstunden kommen aus dem Protokoll dieses Schülers.</div>
+    <div id="an-hinweise"></div>
+    <div class="form-group"><label class="form-label" for="an-beantragt">Beantragte Klasse(n)</label><input class="form-input" id="an-beantragt" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label" for="an-vorbesitz">Vorbesitz der Klasse(n) <span style="color:var(--muted);font-weight:400">(optional)</span></label><input class="form-input" id="an-vorbesitz" autocomplete="off" placeholder="z. B. AM"></div>
+    <div class="form-group"><label class="form-label" for="an-aufstieg">Ausbildung</label>
+      <select class="form-input" id="an-aufstieg"><option value="">Ersterwerb</option><option value="unter2">Erweiterung – Vorbesitz unter 2 Jahren</option><option value="ab2">Erweiterung – Vorbesitz ab 2 Jahren</option></select></div>
+    <div class="form-group"><label class="form-label" for="an-flnr">Fahrlehrer-Nr. <span style="color:var(--muted);font-weight:400">(optional)</span></label><input class="form-input" id="an-flnr" autocomplete="off"></div>
+    <div id="an-fehlend"></div>
+    <button class="btn-main" id="an-btn" onclick="erstelleAmtlichenNachweis()">📄 Nachweis erstellen</button>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('an-modal').classList.remove('open')" style="margin-top:8px;width:100%">Schließen</button>
+  </div>
+</div>
 <div class="modal-overlay" id="empfehlung-modal" onclick="closeModal(event)">
   <div class="modal-sheet">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -2509,6 +2583,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <div class="einst-inhalt">
         <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openDashboard()" style="background:var(--surface2);margin-bottom:8px">📊 Übersicht / Statistik</button>
         <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openVerkehrszeichen()" style="background:var(--surface2);margin-bottom:8px">🚦 Verkehrszeichen</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openStundenDauer()" style="background:var(--surface2);margin-bottom:8px">⏱️ Dauer einer Fahrstunde</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openZielVorgaben()" style="background:var(--surface2);margin-bottom:8px">🎯 Geplante Fahrstunden je Klasse</button>
         <button class="btn-sheet-cancel" onclick="aktivierePushADK()" id="btn-push-adk" style="background:var(--surface2);margin-bottom:4px">🔔 Benachrichtigungen aktivieren</button>
         <div style="font-size:0.68rem;color:var(--muted);padding:0 4px 12px;line-height:1.4">📱 iPhone: Safari → „Teilen" → „Zum Home-Bildschirm" → App von dort öffnen, erst dann aktivieren möglich.</div>
         <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openHelp()" style="background:var(--surface2);margin-bottom:8px">❓ Hilfe & Funktionsübersicht</button>
@@ -3336,6 +3412,8 @@ import { signInAnonymously, getAuth, initializeAuth, browserSessionPersistence, 
 import { getFirestore, enableIndexedDbPersistence, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, getDocs, getDoc, serverTimestamp, Timestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, listAll, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+// Amtlicher Ausbildungsnachweis und Druckansicht: gemeinsam mit dem Kalender.
+import { AN_KATEGORIEN, nachweisHtml, zeigeDruckansicht } from "./nachweis.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD490kLzTOq3h3VdQ9ZqWZd_aXcDRfxBOs",
@@ -3839,8 +3917,8 @@ function __demoDaten(){
   ];
   const proto={
     'demo-s1':[
-      { id:'demo-p1', studentId:'demo-s1', uid:'demo-user', datum:iso(-7), notiz:'Einparken geuebt, klappt gut.', maengel:['Schulterblick'], sterne:4, stunde:28, fortschritt:85, unterschrift:null, typ:'fahrstunde', createdAt:nm(7) },
-      { id:'demo-p2', studentId:'demo-s1', uid:'demo-user', datum:iso(-3), notiz:'Autobahn, sehr sicher.', maengel:[], sterne:5, stunde:30, fortschritt:95, unterschrift:null, typ:'fahrstunde', createdAt:nm(3) },
+      { id:'demo-p1', studentId:'demo-s1', uid:'demo-user', datum:iso(-7), notiz:'Einparken geuebt, klappt gut.', maengel:['Schulterblick'], sterne:4, stunde:28, fortschritt:85, unterschrift:null, typ:'fahrstunde', kategorie:'Gf', beginn:'15:30', minuten:45, createdAt:nm(7) },
+      { id:'demo-p2', studentId:'demo-s1', uid:'demo-user', datum:iso(-3), notiz:'Autobahn, sehr sicher.', maengel:[], sterne:5, stunde:30, fortschritt:95, unterschrift:null, typ:'fahrstunde', kategorie:'AB', beginn:'09:00', minuten:90, createdAt:nm(3) },
       { id:'demo-p3', studentId:'demo-s1', uid:'demo-user', datum:iso(3), notiz:'Naechste Stunde: Nachtfahrt.', maengel:[], sterne:0, stunde:0, fortschritt:0, unterschrift:null, typ:'planung', createdAt:now }
     ],
     'demo-s2':[ { id:'demo-p4', studentId:'demo-s2', uid:'demo-user', datum:iso(-5), notiz:'Erste Stunden, Grundlagen.', maengel:['Kupplung'], sterne:3, stunde:6, fortschritt:20, unterschrift:null, typ:'fahrstunde', createdAt:nm(5) } ],
@@ -4255,6 +4333,240 @@ function sendRegistrationNotification({ name, email, username, typ, code }) {
   } catch(e) { console.error('EmailJS Init:', e); }
 }
 
+
+/* ==== AMTLICHER AUSBILDUNGSNACHWEIS (Anlage 3 DV-FahrlG) aus der Kartei ====
+   Vorher gab es den amtlichen Nachweis nur im Kalender (Zusatzmodul); die
+   Kartei bot nur die ADK-Uebersicht. Jetzt erzeugt die Kartei ihn selbst -
+   mit derselben Vorlage (nachweis.js). Praktische Stunden kommen aus dem
+   Protokoll (Art, Beginn, Dauer je Stunde). Theorie erfasst die Kartei
+   nicht: die Themenliste erscheint mit leeren Zeilen zum Ausfuellen, bzw.
+   der Kalender liefert sie (dort Nachweis erstellen).
+   Ausgestellt wird der Nachweis von der Fahrschule: wie im Kalender nur fuer
+   Inhaber und eigenstaendige Fahrlehrer. */
+// ── Geplante Fahrstunden ──────────────────────────────────────────────
+// Bisher fest einprogrammiert (B 30, A 20, BE 12). Jede Fahrschule plant
+// anders - jetzt eigene Vorgabe je Klasse (users/{uid}.zielStundenJeKlasse)
+// und je Schueler (students.zielStunden, wie bisher).
+const ZIEL_STANDARD = { 'B': 30, 'B-Auto': 30, 'B197': 30, 'BE': 12, 'A': 20 };
+const ZIEL_KLASSEN_NAME = { 'B': 'Klasse B', 'B-Auto': 'B-Automatik', 'B197': 'B197', 'BE': 'Klasse BE', 'A': 'Klasse A' };
+function zielPruefen(x) { const n = Math.round(Number(x)); return Number.isFinite(n) && n >= 1 && n <= 200 ? n : 0; }
+function zielFuerKlasse(k) {
+  return zielPruefen((window.__zielJeKlasse || {})[k]) || ZIEL_STANDARD[k] || 30;
+}
+window.openZielVorgaben = () => {
+  document.getElementById('ziel-vorgaben-felder').innerHTML = Object.keys(ZIEL_STANDARD).map(k =>
+    `<div class="form-group" style="margin:0"><label class="form-label" for="ziel-${k}">${escHtml(ZIEL_KLASSEN_NAME[k])}</label>
+      <input class="form-input" id="ziel-${k}" data-klasse="${k}" type="number" inputmode="numeric" min="1" max="200" step="1" value="${zielFuerKlasse(k)}"></div>`).join('');
+  document.getElementById('ziel-vorgaben-bestand').checked = false;
+  document.getElementById('ziel-vorgaben-modal').classList.add('open');
+};
+window.speichereZielVorgaben = async () => {
+  const alt = {}, neu = {};
+  for (const k of Object.keys(ZIEL_STANDARD)) {
+    alt[k] = zielFuerKlasse(k);
+    const n = zielPruefen(document.getElementById('ziel-' + k).value);
+    if (!n) { toast(`Bitte für ${ZIEL_KLASSEN_NAME[k]} eine Zahl zwischen 1 und 200 eingeben.`); return; }
+    neu[k] = n;
+  }
+  try { if (currentUser && !window.__DEMO) await dbUpd(doc(db, 'users', currentUser.uid), { zielStundenJeKlasse: neu }); }
+  catch (e) { console.warn('Vorgaben speichern:', e); toast('⚠️ Konnte nicht gespeichert werden.'); return; }
+  window.__zielJeKlasse = neu;
+  let angepasst = 0;
+  if (document.getElementById('ziel-vorgaben-bestand').checked) {
+    // Nur Schueler, die noch genau die bisherige Vorgabe ihrer Klasse haben -
+    // einzeln geaenderte Zahlen bleiben, archivierte und geloeschte auch.
+    for (const s of students) {
+      if (s.archiviert || istGeloescht(s)) continue;
+      const k = s.klasse || 'B';
+      if (!(k in neu) || neu[k] === alt[k]) continue;
+      if ((Number(s.zielStunden) || ZIEL_STANDARD[k]) !== alt[k]) continue;
+      try { await saveToFirestore(s.id, { zielStunden: neu[k] }); s.zielStunden = neu[k]; angepasst++; }
+      catch (e) { console.warn('Ziel uebernehmen:', s.id, e); }
+    }
+    try { renderList(); } catch (e) {}
+  }
+  document.getElementById('ziel-vorgaben-modal').classList.remove('open');
+  toast('✅ Gespeichert' + (angepasst ? ` – bei ${angepasst} Schüler${angepasst === 1 ? '' : 'n'} übernommen` : ''));
+};
+window.zielStundenAendern = () => {
+  const s = getStudent(activeId); if (!s) return;
+  document.getElementById('ziel-schueler-text').textContent =
+    `Wie viele Fahrstunden sind für ${s.vorname || ''} ${s.nachname || ''} geplant? Die Prüfungsampel zeigt Grün erst, wenn diese Zahl erreicht ist.`;
+  document.getElementById('inp-ziel-schueler').value = String(Number(s.zielStunden) || zielFuerKlasse(s.klasse || 'B'));
+  document.getElementById('ziel-schueler-modal').classList.add('open');
+};
+window.speichereZielSchueler = async () => {
+  const n = zielPruefen(document.getElementById('inp-ziel-schueler').value);
+  if (!n) { toast('Bitte eine Zahl zwischen 1 und 200 eingeben.'); return; }
+  try { await saveToFirestore(activeId, { zielStunden: n }); }
+  catch (e) { console.warn('Ziel speichern:', e); toast('⚠️ Konnte nicht gespeichert werden.'); return; }
+  const s = getStudent(activeId); if (s) s.zielStunden = n;
+  document.getElementById('ziel-schueler-modal').classList.remove('open');
+  try { renderDetail(); } catch (e) {}
+  toast(`✅ Geplant: ${n} Fahrstunden`);
+};
+
+// Erlaubte Dauer einer Fahrstunde in Minuten (5 bis 600), sonst 0.
+function stundenDauerPruefen(x) {
+  const n = Math.round(Number(x));
+  return Number.isFinite(n) && n >= 5 && n <= 600 ? n : 0;
+}
+window.openStundenDauer = () => {
+  const el = document.getElementById('inp-stunden-dauer');
+  if (el) el.value = String(window.__stundenDauer || 45);
+  document.getElementById('stunden-dauer-modal').classList.add('open');
+};
+window.speichereStundenDauer = async () => {
+  const n = stundenDauerPruefen(document.getElementById('inp-stunden-dauer').value);
+  if (!n) { toast('Bitte eine Dauer zwischen 5 und 600 Minuten eingeben.'); return; }
+  window.__stundenDauer = n;
+  try { if (currentUser && !window.__DEMO) await dbUpd(doc(db, 'users', currentUser.uid), { stundenDauer: n }); }
+  catch (e) { console.warn('Dauer speichern:', e); toast('⚠️ Konnte nicht gespeichert werden.'); return; }
+  document.getElementById('stunden-dauer-modal').classList.remove('open');
+  toast(`✅ Eine Fahrstunde dauert jetzt ${n} Minuten`);
+};
+function protoNachweisFelderVorbelegen() {
+  const kat = document.getElementById('inp-proto-kat');
+  if (kat && !kat.options.length) {
+    kat.innerHTML = AN_KATEGORIEN.map(k => `<option value="${escHtml(k.code)}">${escHtml(k.code)} – ${escHtml(k.label)}</option>`).join('');
+  }
+  if (kat) kat.value = 'Üst';
+  const dauer = window.__stundenDauer || 45;
+  const min = document.getElementById('inp-proto-min'); if (min) min.value = String(dauer);
+  // Schnellwahl: 1x, 2x, 3x die eingestellte Dauer (Doppel-/Dreifachstunde)
+  const chips = document.getElementById('proto-min-chips');
+  if (chips) chips.innerHTML = [1, 2, 3].map(n => `<button type="button" class="mangel-chip" onclick="document.getElementById('inp-proto-min').value='${n * dauer}'">${n === 1 ? '' : n + '× '}${n * dauer} Min.</button>`).join('');
+  // Beginn vorbelegen: jetzt minus eine Stunde, auf 5 Minuten gerundet -
+  // eingetragen wird meist direkt nach der Stunde. Laesst sich aendern.
+  const b = document.getElementById('inp-proto-beginn');
+  if (b) {
+    const d = new Date(Date.now() - dauer * 60000);
+    d.setMinutes(Math.round(d.getMinutes() / 5) * 5);
+    b.value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+}
+let __anEintraege = [];
+const anGefahren = (liste) => liste
+  .filter(e => e && e.typ !== 'planung' && e.datum && String(e.datum) <= heuteLokal())
+  .sort((a, b) => (String(a.datum) + (a.beginn || '')).localeCompare(String(b.datum) + (b.beginn || '')));
+async function ladeNachweisEintraege(studentId) {
+  if (window.__DEMO) return ((window.__DEMO_PROTO || {})[studentId] || []).map(x => ({ ...x }));
+  // Inhaber: alle Stunden des Schuelers in der Fahrschule, auch von
+  // angestellten Fahrlehrern. Lehnen die Regeln das ab, die eigenen.
+  const abfragen = [];
+  if (window.__userTyp === 'fahrschule' && currentUser._fahrschuleId) {
+    abfragen.push(query(collection(db, 'protokoll'), where('studentId', '==', studentId), where('fahrschuleId', '==', currentUser._fahrschuleId)));
+  }
+  abfragen.push(query(collection(db, 'protokoll'), where('studentId', '==', studentId), where('uid', '==', currentUser.uid)));
+  for (const q of abfragen) {
+    try { return (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })); }
+    catch (e) { console.warn('Nachweis: Protokoll laden', e); }
+  }
+  return [];
+}
+function anFehlendZeichnen() {
+  const box = document.getElementById('an-fehlend'); if (!box) return;
+  const fehlt = anGefahren(__anEintraege).filter(e => !e.kategorie || !e.minuten);
+  if (!fehlt.length) { box.innerHTML = ''; return; }
+  const optKat = AN_KATEGORIEN.map(k => `<option value="${escHtml(k.code)}">${escHtml(k.code)} – ${escHtml(k.label)}</option>`).join('');
+  box.innerHTML = `<div style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.45);border-radius:12px;padding:12px;margin:4px 0 14px">
+    <div style="font-weight:800;font-size:0.85rem;margin-bottom:4px">✍️ ${fehlt.length} Fahrstunde${fehlt.length === 1 ? '' : 'n'} ohne Art/Dauer</div>
+    <div style="font-size:0.74rem;color:var(--muted);line-height:1.45;margin-bottom:10px">Ältere Einträge haben diese Angaben noch nicht. Bitte ergänzen – sonst steht im Nachweis „Kategorie fehlt“.</div>
+    ${fehlt.map(e => `<div class="an-zeile" data-id="${escHtml(e.id)}" style="border-top:1px solid var(--border);padding:8px 0">
+      <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px">${escHtml(formatDate(e.datum))}${e.stunde ? ' · ' + escHtml(e.stunde) + '. Std.' : ''}</div>
+      <select class="form-input an-kat" style="margin-bottom:6px">${optKat}</select>
+      <div style="display:flex;gap:6px"><input class="form-input an-beginn" type="time" step="300" value="${escHtml(e.beginn || '')}" aria-label="Beginn" style="flex:1;min-width:0"><input class="form-input an-min" type="number" inputmode="numeric" min="5" max="600" step="5" aria-label="Dauer in Minuten" style="flex:1;min-width:0"></div>
+    </div>`).join('')}
+    <button class="btn-sheet-cancel" style="width:100%;margin-top:8px;background:var(--surface2)" onclick="anFehlendSpeichern()">💾 Angaben speichern</button>
+  </div>`;
+  box.querySelectorAll('.an-zeile').forEach(z => {
+    const e = __anEintraege.find(x => x.id === z.dataset.id) || {};
+    z.querySelector('.an-kat').value = e.kategorie || 'Üst';
+    z.querySelector('.an-min').value = String(e.minuten || window.__stundenDauer || 45);
+  });
+}
+window.anFehlendSpeichern = async () => {
+  const zeilen = [...document.querySelectorAll('#an-fehlend .an-zeile')];
+  let ok = 0, fehler = 0;
+  for (const z of zeilen) {
+    const felder = { kategorie: z.querySelector('.an-kat').value, minuten: stundenDauerPruefen(z.querySelector('.an-min').value) || window.__stundenDauer || 45, beginn: z.querySelector('.an-beginn').value || '' };
+    try {
+      await dbUpd(doc(db, 'protokoll', z.dataset.id), felder);
+      const e = __anEintraege.find(x => x.id === z.dataset.id); if (e) Object.assign(e, felder);
+      ok++;
+    } catch (err) { console.warn('Nachweis: Angaben speichern', err); fehler++; }
+  }
+  toast(fehler ? `⚠️ ${ok} gespeichert, ${fehler} fehlgeschlagen` : `✅ ${ok} Fahrstunde${ok === 1 ? '' : 'n'} ergänzt`);
+  anFehlendZeichnen();
+};
+window.openAmtlicherNachweis = async () => {
+  const s = getStudent(activeId); if (!s) return;
+  if (!window.__DEMO && !window.__billingOwner) {
+    toast('ℹ️ Den Ausbildungsnachweis stellt die Fahrschule aus – bitte an den Inhaber wenden.');
+    return;
+  }
+  const klasse = s.klasse === 'B-Auto' ? 'B' : (s.klasse || 'B');
+  document.getElementById('an-beantragt').value = (s.klassen && s.klassen.length ? s.klassen : [klasse]).map(k => k === 'B-Auto' ? 'B' : k).join(', ');
+  const fehltS = [];
+  if (!s.geburt) fehltS.push('Geburtsdatum des Schülers');
+  if (!s.strasse || !s.plz || !s.ort) fehltS.push('Anschrift des Schülers');
+  if (window.__fsAdresseOk === false) fehltS.push('Anschrift der Fahrschule (Einstellungen)');
+  document.getElementById('an-hinweise').innerHTML =
+    (fehltS.length ? `<div style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.4);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:0.78rem;line-height:1.5">⚠️ Es fehlt noch: <b>${fehltS.map(escHtml).join(', ')}</b>. Im Nachweis bleibt das Feld sonst leer.</div>` : '')
+    + `<div style="background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:0.76rem;line-height:1.5;color:var(--muted)">📖 Den <b style="color:var(--text)">Theorieunterricht</b> erfasst die Kartei nicht: Die Themen stehen im Nachweis mit leeren Zeilen zum Eintragen.${currentUser && currentUser._kalenderAktiv ? ' Mit dem Planer kannst du Theorie im Kalender erfassen und den Nachweis dort erstellen.' : ''}</div>`;
+  document.getElementById('an-fehlend').innerHTML = '<div style="color:var(--muted);font-size:0.8rem;margin-bottom:12px">Fahrstunden werden geladen…</div>';
+  document.getElementById('an-modal').classList.add('open');
+  __anEintraege = await ladeNachweisEintraege(activeId);
+  anFehlendZeichnen();
+};
+window.erstelleAmtlichenNachweis = async () => {
+  const s = getStudent(activeId); if (!s) return;
+  const btn = document.getElementById('an-btn'); btn.disabled = true; btn.textContent = 'Wird erstellt…';
+  try {
+    const klasse = s.klasse === 'B-Auto' ? 'B' : (s.klasse || 'B');
+    let fs = { name: currentUser._fsName || currentUser.displayName || '', strasse: '', plz: '', ort: '' };
+    if (window.__billingDocRef && !window.__DEMO) {
+      try {
+        const d = await getDoc(doc(db, window.__billingDocRef.coll, window.__billingDocRef.id));
+        if (d.exists()) { const b = d.data(); fs = { name: b.fahrschuleName || b.name || fs.name, strasse: b.rechnungsStrasse || '', plz: b.rechnungsPlz || '', ort: b.rechnungsOrt || '' }; }
+      } catch (e) { console.warn('Nachweis: Fahrschul-Anschrift', e); }
+    }
+    const fahrten = anGefahren(__anEintraege).map(e => {
+      const [y, m, t] = String(e.datum).split('-').map(Number);
+      const zeit = /^(\d{1,2}):(\d{2})$/.exec(e.beginn || '');
+      const start = new Date(y, (m || 1) - 1, t || 1, zeit ? Number(zeit[1]) : 12, zeit ? Number(zeit[2]) : 0).getTime();
+      const min = Number(e.minuten) || 0;
+      // Datum und Uhrzeit so ausgeben, wie eingetragen - nicht ueber die
+      // Zeitzone des Geraets umgerechnet.
+      const datumText = `${String(t || '').padStart(2,'0')}.${String(m || '').padStart(2,'0')}.${y || ''}`;
+      const beginnText = zeit ? `${zeit[1].padStart(2,'0')}:${zeit[2]}` : '';
+      return { start, ende: start + min * 60000, min, kat: e.kategorie || '?', lehrer: e.uid, ohneUhrzeit: !zeit, datumText, beginnText };
+    });
+    const lehrerNamen = {};
+    for (const uid of [...new Set(fahrten.map(f => f.lehrer).filter(Boolean))]) {
+      if (currentUser && uid === currentUser.uid) { lehrerNamen[uid] = currentUser.displayName || ''; continue; }
+      if (window.__DEMO) continue;
+      try { const u = await getDoc(doc(db, 'users', uid)); if (u.exists()) lehrerNamen[uid] = String(u.data().name || '').trim(); } catch (e) {}
+    }
+    const html = nachweisHtml({
+      fs, klasse,
+      beantragt: document.getElementById('an-beantragt').value.trim(),
+      vorbesitz: document.getElementById('an-vorbesitz').value.trim(),
+      aufstieg: document.getElementById('an-aufstieg').value,
+      flnr: document.getElementById('an-flnr').value.trim(),
+      koop: '', koopName: '',
+      schueler: { nachname: s.nachname || '', vorname: s.vorname || '', geb: s.geburt || '', strasse: s.strasse || '', plz: s.plz || '', ort: s.ort || '' },
+      fahrten, theorie: [], lehrerNamen,
+      sigLehrer: null, sigSchueler: s.abschlussUnterschrift || null,
+      ohneLeiste: true,
+    });
+    document.getElementById('an-modal').classList.remove('open');
+    zeigeDruckansicht(html, `Ausbildungsnachweis ${s.nachname || ''}, ${s.vorname || ''}`);
+  } catch (e) {
+    console.error('Amtlicher Nachweis:', e);
+    toast('⚠️ Nachweis konnte nicht erstellt werden.');
+  } finally { btn.disabled = false; btn.textContent = '📄 Nachweis erstellen'; }
+};
 
 /* ==== EMPFEHLUNGSPROGRAMM (functions/empfehlung.js) ====
    Jede Fahrschule bzw. jeder eigenstaendige Fahrlehrer hat einen eigenen
@@ -5420,6 +5732,10 @@ onAuthStateChanged(auth, async (user) => {
         // Status kommt von der Fahrschule (falls zugeordnet) ODER vom User selbst (eigenständiger Lehrer)
         window.__userRolle = profil.rolle || null;
         window.__userTyp   = profil.typ   || null;
+        // Dauer einer Fahrstunde: jede Fahrschule rechnet anders (45, 60, 90 ...).
+        window.__stundenDauer = stundenDauerPruefen(profil.stundenDauer) || 45;
+        // Geplante Fahrstunden je Klasse (eigene Vorgabe der Fahrschule)
+        window.__zielJeKlasse = (profil.zielStundenJeKlasse && typeof profil.zielStundenJeKlasse === 'object') ? profil.zielStundenJeKlasse : {};
         try { const bi = document.getElementById('btn-invite-settings');
           if (bi && (profil.typ === 'fahrschule' || profil.rolle === 'fahrschul-admin')) bi.style.display = 'block';
         } catch(e) {}
@@ -6546,8 +6862,7 @@ function buildPruefungsCheckliste(s, klasse, ADK, SONDER) {
   });
 
   // Fahrstunden
-  const zielMap = {'A':20,'BE':12,'B-Auto':30,'B197':30,'B':30};
-  const ziel = s.zielStunden || zielMap[klasse] || 30;
+  const ziel = s.zielStunden || zielFuerKlasse(klasse);
   const fs = s.fahrstunden || 0;
   items.push({
     done: fs >= ziel,
@@ -6884,7 +7199,7 @@ function renderDetail() {
       </div>
       <div class="section-body">
         <div class="fahrstunden-display">
-          <div><div class="stunden-big">${fs}</div><div class="stunden-label">von ${ziel} Std.</div></div>
+          <div><div class="stunden-big">${fs}</div><button type="button" class="stunden-label" onclick="zielStundenAendern()" title="Geplante Fahrstunden ändern" style="background:none;border:none;padding:2px 0;cursor:pointer;font:inherit;color:inherit;text-decoration:underline dotted">von ${ziel} Std. ✏️</button></div>
           <div class="stepper">
             <button class="step-btn" onclick="changeStunden(-1)">−</button>
             <div style="position:relative">
@@ -7696,6 +8011,12 @@ window.addProtokollEintrag = async () => {
       fortschritt: isPlanung ? 0  : fortschritt,
       unterschrift:unterschrift || null,
       typ:         isPlanung ? 'planung' : 'fahrstunde',
+      // Fuer den amtlichen Ausbildungsnachweis (Anlage 3): Art, Beginn, Dauer
+      ...(isPlanung ? {} : {
+        kategorie: document.getElementById('inp-proto-kat').value || 'Üst',
+        beginn:    document.getElementById('inp-proto-beginn').value || '',
+        minuten:   stundenDauerPruefen(document.getElementById('inp-proto-min').value) || window.__stundenDauer || 45,
+      }),
       createdAt:   Date.now()
     });
   } catch(e) {
@@ -8838,8 +9159,7 @@ window.addStudent = async () => {
   const vn=document.getElementById('inp-vn').value.trim();
   const nn=document.getElementById('inp-nn').value.trim();
   if (!vn||!nn) { toast('Bitte Vor- und Nachname eingeben.'); return; }
-  const zielMap = {'A':20, 'BE':12, 'B-Auto':30, 'B197':30, 'B':30};
-  const ziel = zielMap[newStudentKlasse] || 30;
+  const ziel = zielFuerKlasse(newStudentKlasse);
   const zielSchalt = newStudentKlasse==='B197'
     ? Math.max(10, parseInt(document.getElementById('inp-schalt-ziel').value)||10)
     : 10;
@@ -10557,11 +10877,10 @@ window.toggleZusatzKlasse = async (klasse) => {
     }
 
     const hauptKlasse = aktiveKlassen[0];
-    const zielMap = {'A':20,'BE':12,'B-Auto':30,'B197':30,'B':30};
     await saveToFirestore(activeId, {
       klassen: aktiveKlassen,
       klasse: hauptKlasse,
-      zielStunden: zielMap[hauptKlasse] || 30,
+      zielStunden: zielFuerKlasse(hauptKlasse),
     });
     document.getElementById('zusatz-klasse-modal').classList.remove('open');
     setTimeout(() => openZusatzKlasse(), 300);
@@ -10604,7 +10923,6 @@ window.saveKlasseAendern = async (neueKlasse) => {
       document.getElementById('klasse-aendern-modal').classList.remove('open');
       return;
     }
-    const zielMap    = {'A':20,'BE':12,'B-Auto':30,'B197':30,'B':30};
     const klasseNamen= {'B':'🚗 Klasse B','B-Auto':'🤖 B-Automatik','B197':'⚙️ B197','BE':'🔗 BE','A':'🏍️ Klasse A'};
     const verwandt   = {'B':['B-Auto','B197'],'B-Auto':['B','B197'],'B197':['B','B-Auto']};
     const istVerwandt= (verwandt[aktuelleKlasse]||[]).includes(neueKlasse);
@@ -10615,7 +10933,7 @@ window.saveKlasseAendern = async (neueKlasse) => {
 
     if (!confirm(bestaetigung)) return;
 
-    const update = { klasse: neueKlasse, zielStunden: zielMap[neueKlasse]||30, zielSchaltstunden: 10 };
+    const update = { klasse: neueKlasse, zielStunden: zielFuerKlasse(neueKlasse), zielSchaltstunden: 10 };
     if (istVerwandt) {
       if (neueKlasse !== 'B197') { update.schaltstunden=0; update.testfahrtBestanden=false; }
     } else {
@@ -10711,6 +11029,7 @@ window.openNeuerEintrag = () => {
   document.querySelectorAll('.mangel-chip').forEach(c => c.classList.remove('active'));
   document.querySelectorAll('.stern-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('inp-proto-notiz').value = '';
+  protoNachweisFelderVorbelegen();
   if (typeof clearSignature === 'function') clearSignature();
   // Form ausblenden bis Datum gewählt
   document.getElementById('proto-datum-zeile').style.display = 'none';
@@ -10816,6 +11135,7 @@ window.protoWaehlDatum = (dateStr) => {
   // Formular anpassen
   document.getElementById('proto-form').style.display = 'block';
   document.getElementById('proto-form-bewertung').style.display = isZukunft ? 'none' : 'block';
+  document.getElementById('proto-form-nachweis').style.display  = isZukunft ? 'none' : 'block';
   document.getElementById('proto-form-maengel').style.display   = isZukunft ? 'none' : 'block';
   document.getElementById('proto-form-sig').style.display       = isZukunft ? 'none' : 'block';
   if (!isZukunft) setTimeout(() => initSignaturePad(), 40); // FIX: Signatur-Canvas erst initialisieren, wenn sichtbar
@@ -11345,12 +11665,10 @@ window.exportiereDatenPDF = async () => {
       Diese Auskunft enthält alle zur Person gespeicherten Daten gemäß Art. 15 DSGVO.
       Bei Fragen wenden Sie sich an den verantwortlichen Fahrlehrer / die Fahrschule.
     </div>
-    <script>window.onload=()=>window.print()<\/script>
     </body></html>`;
 
-  const w = window.open('', '_blank', 'noopener');
-  if (w) { w.document.write(html); w.document.close(); }
   document.getElementById('datenexport-modal').classList.remove('open');
+  zeigeDruckansicht(html, 'Datenauskunft');
   toast('✓ PDF-Auskunft geöffnet');
 };
 
@@ -11548,15 +11866,10 @@ window.exportPDF = () => {
 </body>
 </html>`;
 
-  // PDF öffnen in neuem Tab → Browser-Druckdialog
-  const win = window.open('', '_blank', 'noopener');
-  if (!win) { toast('⚠️ Popup blockiert – bitte erlauben'); return; }
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(() => win.print(), 500);
-  toast('📋 PDF wird geöffnet…');
+  zeigeDruckansicht(html, 'Ausbildungsnachweis');
 };
+
+// Druckansicht: zeigeDruckansicht() aus nachweis.js (gemeinsam mit dem Kalender).
 
 // ─────────────────────────────────────────
 // 💬 CHAT – Fahrlehrer ↔ Schüler
@@ -11807,7 +12120,7 @@ const TUTORIAL_STEPS = [
   {
     emoji: '📅',
     title: 'Kalender',
-    text: 'Im Kalender buchen Schüler ihre Fahrstunden online – du bestätigst nur noch. Als Inhaber oder eigenständiger Fahrlehrer erstellst du dort auch den Ausbildungsnachweis. 14 Tage kostenlos testen über den ⭐-Button.',
+    text: 'Im Kalender buchen Schüler ihre Fahrstunden online – du bestätigst nur noch. Theorieunterricht erfasst du dort ebenfalls – er erscheint dann im amtlichen Ausbildungsnachweis. 14 Tage kostenlos testen über den ⭐-Button.',
     target: null,
   },
   {
