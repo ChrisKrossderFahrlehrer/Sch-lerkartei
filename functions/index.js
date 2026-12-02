@@ -302,12 +302,19 @@ const EMPFEHLUNG_ANBIETER = {
       { amount: -cent, currency: 'eur', description: text },
       { idempotencyKey: schluessel });
   },
-  async paypalErstatten(saleId) {
+  // cent = null: vollstaendige Erstattung; sonst nur dieser Teilbetrag.
+  async paypalErstatten(saleId, cent) {
     const token = await paypalAccessToken(PAYPAL_CLIENT_ID.value(), PAYPAL_CLIENT_SECRET.value());
+    const body = (typeof cent === 'number' && cent > 0)
+      ? JSON.stringify({ amount: { total: (cent / 100).toFixed(2), currency: 'EUR' } })
+      : '{}';   // leer = vollstaendige Erstattung
     const r = await fetch(`https://api-m.paypal.com/v1/payments/sale/${encodeURIComponent(saleId)}/refund`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: '{}',   // leer = vollstaendige Erstattung
+      // Feste Anfrage-Kennung: Eine Wiederholung (auch einer Teilerstattung)
+      // fuehrt PayPal nicht ein zweites Mal aus.
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
+                 'PayPal-Request-Id': `fahrsync-empfehlung-${saleId}` },
+      body,
     });
     if (!r.ok) throw new Error('PayPal-Erstattung abgelehnt (' + r.status + ')');
   },
@@ -1041,6 +1048,16 @@ exports.paypalWebhook = onRequest(
           console.error('paypalWebhook: Empfehlungsprogramm fehlgeschlagen, normale Rechnung:', e.message);
           gratis = { erstattet: false };
         }
+        // Teilweise erstattet (Gutschrift kleiner als der Monatsbeitrag):
+        // Rechnung nur ueber den tatsaechlich behaltenen Rest.
+        let rechnungBetrag = betrag;
+        let rechnungText = rechnungsBeschreibung(planInfo.label, betrag, monatspreis, einrichtung);
+        if (!gratis.erstattet && gratis.teilCent > 0) {
+          const abzug = gratis.teilCent / 100;
+          rechnungBetrag = Math.round((betrag - abzug) * 100) / 100;
+          rechnungText += ` (${betrag.toFixed(2).replace('.', ',')} € abzüglich ${abzug.toFixed(2).replace('.', ',')} € Gutschrift aus dem Empfehlungsprogramm)`;
+          console.log('paypalWebhook: Gutschrift', abzug, 'EUR von Zahlung', saleId, 'erstattet fuer', billingColl, billingId);
+        }
         if (gratis.erstattet) {
           await getFirestore().doc(`${billingColl}/${billingId}`).update({ aboLetzteZahlungAm: Date.now() });
           console.log('paypalWebhook: Gratismonat - Zahlung', saleId, 'erstattet fuer', billingColl, billingId, gratis.wiederholung ? '(Wiederholung)' : '');
@@ -1049,8 +1066,8 @@ exports.paypalWebhook = onRequest(
 
         const nummer = await rechnungAnlegen({
           billingId, empfaengerName: billingData.name || 'Kunde', b: billingData,
-          plan: billingData.abo, planer: !!billingData.aboPlaner, planInfo, betrag,
-          beschreibung: rechnungsBeschreibung(planInfo.label, betrag, monatspreis, einrichtung),
+          plan: billingData.abo, planer: !!billingData.aboPlaner, planInfo, betrag: rechnungBetrag,
+          beschreibung: rechnungText,
           zahlungsart: 'PayPal',
           docId: `paypal_${saleId}`,
           referenzFelder: { paypalSaleId: saleId, paypalSubscriptionId: subscriptionId },
@@ -1279,7 +1296,11 @@ exports.empfehlungBeiZahlung = onDocumentCreated(
     const r = event.data && event.data.data();
     if (!r) return;
     try {
-      const ziele = await empfehlung.zahlungEingegangen(getFirestore(), r.empfaengerId, event.params.rechnungId, r.betrag);
+      // Obergrenze fuer den Gratismonat des Werbers: ein Monatsbeitrag des
+      // Tarifs, den der Geworbene gerade bezahlt hat (ohne Einrichtungsgebuehr).
+      const tarif = RECHNUNG_PLANS[r.plan];
+      const deckelCent = tarif ? Math.round((r.planer ? tarif.pricePlaner : tarif.price) * 100) : null;
+      const ziele = await empfehlung.zahlungEingegangen(getFirestore(), r.empfaengerId, event.params.rechnungId, r.betrag, Date.now(), deckelCent);
       if (ziele.length) console.log('Empfehlung: Belohnung ausgeloest durch Zahlung von', r.empfaengerId);
       for (const z of ziele) await empfehlungVerrechnen(z, 'belohnung');
     } catch (e) {
