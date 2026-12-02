@@ -11,6 +11,13 @@
 //   - Erst bei echter Zahlung, nicht schon bei der Registrierung: Sonst
 //     liessen sich mit Wegwerf-Konten beliebig viele Gratismonate erzeugen.
 //
+// Begrenzung (Entscheidung des Betreibers): Der Gratismonat des WERBERS ist
+// hoechstens so viel wert wie ein Monatsbeitrag der geworbenen Fahrschule.
+// Sonst liesse sich mit einem guenstigen Zweitkonto (Solo, 9,99 EUR) ein
+// Monat des teuersten Tarifs (bis 40,99 EUR) freischalten. Jede offene
+// Gutschrift traegt deshalb ihre Obergrenze (offeneGutschriften[].deckelCent;
+// null = keine, z. B. der eigene Neukunden-Monat).
+//
 // Wie der Gratismonat ankommt:
 //   - Stripe: als Guthaben im Kundenkonto. Stripe verrechnet es von selbst
 //     mit der naechsten Monatsrechnung (die dann 0 EUR betraegt - es wird
@@ -61,6 +68,21 @@ function zufallsCode(zufall = require('crypto').randomBytes) {
 }
 
 const verlaufEintrag = (am, art, extra) => ({ am, art, ...(extra || {}) });
+
+// Offene Gutschriften als Liste. Massgeblich ist die Anzahl
+// gutschriftenOffen; Eintraege aus der Zeit vor der Begrenzung haben keinen
+// Deckel.
+function offeneListe(d) {
+  const n = Math.max(0, d.gutschriftenOffen || 0);
+  const liste = Array.isArray(d.offeneGutschriften) ? d.offeneGutschriften.slice(0, n) : [];
+  while (liste.length < n) liste.push({ deckelCent: null, grund: 'alt' });
+  return liste;
+}
+// Wert einer Gutschrift: ein Monatsbeitrag, hoechstens der Deckel.
+function gutschriftCent(eintrag, preisCent) {
+  const deckel = eintrag && typeof eintrag.deckelCent === 'number' ? eintrag.deckelCent : null;
+  return deckel === null ? preisCent : Math.max(0, Math.min(preisCent, deckel));
+}
 function verlaufAnhaengen(alt, eintrag) {
   const v = Array.isArray(alt) ? alt.slice() : [];
   v.push(eintrag);
@@ -154,8 +176,11 @@ async function einloesen(db, ziel, eingabe, jetzt = Date.now()) {
 // Geworbenen, gibt es die Belohnung - genau einmal (Merker bonusErteilt).
 // Liefert die Konten zurueck, deren Gratismonate jetzt verrechnet werden
 // sollen.
-async function zahlungEingegangen(db, billingId, rechnungId, betrag, jetzt = Date.now()) {
+// deckelCent: Monatsbeitrag der geworbenen Fahrschule in Cent (Obergrenze
+// fuer den Gratismonat des Werbers). Fehlt er, gilt der gezahlte Betrag.
+async function zahlungEingegangen(db, billingId, rechnungId, betrag, jetzt = Date.now(), deckelCent = null) {
   if (!billingId || !(Number(betrag) > 0)) return [];
+  const deckel = (typeof deckelCent === 'number' && deckelCent > 0) ? Math.round(deckelCent) : Math.round(Number(betrag) * 100);
   const eigenRef = db.doc(`empfehlungen/${billingId}`);
   return db.runTransaction(async (tx) => {
     const eigen = await tx.get(eigenRef);
@@ -175,13 +200,17 @@ async function zahlungEingegangen(db, billingId, rechnungId, betrag, jetzt = Dat
         belohnt: FieldValue.increment(1),
         gutschriftenOffen: FieldValue.increment(BONUS_WERBER_MONATE),
         gutschriftenGesamt: FieldValue.increment(BONUS_WERBER_MONATE),
-        verlauf: verlaufAnhaengen(w.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_WERBER_MONATE, grund: 'empfehlung' })),
+        offeneGutschriften: offeneListe(w).concat(
+          Array.from({ length: BONUS_WERBER_MONATE }, () => ({ deckelCent: deckel, grund: 'empfehlung', am: jetzt }))),
+        verlauf: verlaufAnhaengen(w.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_WERBER_MONATE, grund: 'empfehlung', deckelCent: deckel })),
       }, { merge: true });
     }
     const eigenNeu = { bonusErteilt: true, bonusAm: jetzt, bonusRechnung: rechnungId || null };
     if (BONUS_NEUKUNDE_MONATE > 0) {
       eigenNeu.gutschriftenOffen = FieldValue.increment(BONUS_NEUKUNDE_MONATE);
       eigenNeu.gutschriftenGesamt = FieldValue.increment(BONUS_NEUKUNDE_MONATE);
+      eigenNeu.offeneGutschriften = offeneListe(e).concat(
+        Array.from({ length: BONUS_NEUKUNDE_MONATE }, () => ({ deckelCent: null, grund: 'neukunde', am: jetzt })));
       eigenNeu.verlauf = verlaufAnhaengen(e.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_NEUKUNDE_MONATE, grund: 'neukunde' }));
     }
     tx.set(eigenRef, eigenNeu, { merge: true });
@@ -222,19 +251,22 @@ async function gutschriftenAnwenden(db, ziel, anbieter, plans, jetzt = Date.now(
   const reserviert = await db.runTransaction(async (tx) => {
     const s = await tx.get(ref);
     const d = s.exists ? s.data() : {};
-    const n = d.gutschriftenOffen || 0;
+    const liste = offeneListe(d);
+    const n = liste.length;
     if (n < 1) return null;
     const lauf = (d.stripeBuchungen || 0) + 1;
     tx.set(ref, {
       gutschriftenOffen: 0,
+      offeneGutschriften: [],
       stripeBuchungen: lauf,
       verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(jetzt, 'verrechnet-stripe', { monate: n })),
     }, { merge: true });
-    return { n, lauf };
+    return { n, lauf, liste };
   });
   if (!reserviert) return { ergebnis: 'nichts-offen' };
 
-  const cent = Math.round(preis * 100) * reserviert.n;
+  const preisCent = Math.round(preis * 100);
+  const cent = reserviert.liste.reduce((summe, e) => summe + gutschriftCent(e, preisCent), 0);
   try {
     await anbieter.stripeGuthaben(b.aboSubscriptionId, cent, `empfehlung-${billingId}-${reserviert.lauf}`,
       `FahrSync Empfehlungsprogramm: ${reserviert.n} Gratismonat${reserviert.n === 1 ? '' : 'e'}`);
@@ -245,6 +277,7 @@ async function gutschriftenAnwenden(db, ziel, anbieter, plans, jetzt = Date.now(
       const d = s.exists ? s.data() : {};
       const zurueck = {
         gutschriftenOffen: FieldValue.increment(reserviert.n),
+        offeneGutschriften: reserviert.liste.concat(offeneListe(d)),
         verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'stripe-fehlgeschlagen', { monate: reserviert.n })),
       };
       // Laufnummer zuruecknehmen: Der naechste Versuch nutzt dann denselben
@@ -259,8 +292,11 @@ async function gutschriftenAnwenden(db, ziel, anbieter, plans, jetzt = Date.now(
 }
 
 // PayPal-Monatszahlung eingegangen: Ist ein Gratismonat offen, wird genau
-// diese Zahlung vollstaendig erstattet. Rueckgabe { erstattet: true } heisst
-// fuer den Webhook: KEINE Rechnung anlegen (das Geld geht zurueck).
+// diese Zahlung erstattet. Rueckgabe { erstattet: true } heisst fuer den
+// Webhook: KEINE Rechnung anlegen (das Geld geht zurueck).
+// Ist die Gutschrift kleiner als der Monatsbeitrag (Begrenzung, siehe oben),
+// wird nur dieser Teil erstattet: { erstattet: false, teilCent } - der
+// Webhook stellt dann eine Rechnung ueber den Rest aus.
 //
 // Nur reine Monatszahlungen in Hoehe des Monatspreises - eine Zahlung mit
 // Einrichtungsgebuehr bleibt unangetastet, der Gratismonat wartet auf die
@@ -268,6 +304,7 @@ async function gutschriftenAnwenden(db, ziel, anbieter, plans, jetzt = Date.now(
 async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anbieter, jetzt = Date.now()) {
   if (!billingId || !saleId || !(preis > 0)) return { erstattet: false };
   if (Math.abs(Number(betrag) - Number(preis)) > 0.005) return { erstattet: false };
+  const preisCent = Math.round(Number(preis) * 100);
   const ref = db.doc(`empfehlungen/${billingId}`);
   const merkerRef = db.doc(`paypalErstattungen/${saleId}`);
 
@@ -279,21 +316,30 @@ async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anb
       // Reservierung und Erstattung): Erstattung erneut versuchen. PayPal
       // erstattet dieselbe Zahlung nie zweimal voll.
       const haengt = m.status === 'laeuft' && (jetzt - (m.am || 0)) > PAYPAL_HAENGT_MS;
-      return haengt ? { nachholen: true } : { schon: true };
+      const mCent = typeof m.cent === 'number' ? m.cent : preisCent;
+      return haengt ? { nachholen: true, cent: mCent } : { schon: true, cent: mCent };
     }
     const d = s.exists ? s.data() : {};
-    if ((d.gutschriftenOffen || 0) < 1) return { nichts: true };
-    tx.create(merkerRef, { billingId, betrag: Number(betrag), status: 'laeuft', am: jetzt });
-    tx.set(ref, { gutschriftenOffen: FieldValue.increment(-1) }, { merge: true });
-    return { reserviert: true };
+    const liste = offeneListe(d);
+    if (liste.length < 1) return { nichts: true };
+    const eintrag = liste[0];
+    const cent = gutschriftCent(eintrag, preisCent);
+    tx.create(merkerRef, { billingId, betrag: Number(betrag), cent, eintrag, status: 'laeuft', am: jetzt });
+    tx.set(ref, { gutschriftenOffen: FieldValue.increment(-1), offeneGutschriften: liste.slice(1) }, { merge: true });
+    return { reserviert: true, cent, eintrag };
   });
-  // Erneut zugestellte Meldung zu einer bereits erstatteten Zahlung: wieder
-  // keine Rechnung - und schon gar keine zweite Erstattung.
-  if (r.schon) return { erstattet: true, wiederholung: true };
+  // Ergebnis fuer den Webhook: voll erstattet -> keine Rechnung; teilweise
+  // -> Rechnung ueber den Rest.
+  const ergebnis = (cent, extra) => (cent >= preisCent
+    ? { erstattet: true, ...extra }
+    : { erstattet: false, teilCent: cent, ...extra });
+  // Erneut zugestellte Meldung zu einer bereits erstatteten Zahlung: dasselbe
+  // Ergebnis wie beim ersten Mal - und schon gar keine zweite Erstattung.
+  if (r.schon) return ergebnis(r.cent, { wiederholung: true });
   if (r.nichts) return { erstattet: false };
 
   try {
-    await anbieter.paypalErstatten(saleId);
+    await anbieter.paypalErstatten(saleId, r.cent >= preisCent ? null : r.cent);
   } catch (err) {
     if (r.nachholen) {
       // Ob die erste Erstattung durchging, ist unklar (PayPal lehnt eine
@@ -301,12 +347,17 @@ async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anb
       // damit der Betreiber die Zahlung von Hand prueft.
       console.error('Empfehlung: Erstattung von PayPal-Zahlung', saleId, 'fuer', billingId,
         'unklar - bitte von Hand pruefen:', String((err && err.message) || err));
-      return { erstattet: true, wiederholung: true, unklar: true };
+      return ergebnis(r.cent, { wiederholung: true, unklar: true });
     }
     // Erstattung gescheitert: Gratismonat zurueck, normal weiter (Rechnung).
     await db.runTransaction(async (tx) => {
+      const s = await tx.get(ref);
+      const d = s.exists ? s.data() : {};
       tx.delete(merkerRef);
-      tx.set(ref, { gutschriftenOffen: FieldValue.increment(1) }, { merge: true });
+      tx.set(ref, {
+        gutschriftenOffen: FieldValue.increment(1),
+        offeneGutschriften: [r.eintrag].concat(offeneListe(d)),
+      }, { merge: true });
     });
     return { erstattet: false, fehler: String((err && err.message) || err) };
   }
@@ -318,18 +369,18 @@ async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anb
       const d = s.exists ? s.data() : {};
       tx.update(merkerRef, { status: 'erstattet', erstattetAm: Date.now() });
       tx.set(ref, {
-        verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'verrechnet-paypal', { monate: 1, saleId })),
+        verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'verrechnet-paypal', { monate: 1, saleId, cent: r.cent })),
       }, { merge: true });
     });
   } catch (err) {
     console.error('Empfehlung: PayPal-Zahlung', saleId, 'erstattet, Vermerk aber nicht gespeichert:', String((err && err.message) || err));
   }
-  return { erstattet: true };
+  return ergebnis(r.cent);
 }
 
 module.exports = {
   BONUS_WERBER_MONATE, BONUS_NEUKUNDE_MONATE, CODE_ZEICHEN, CODE_LAENGE, LINK_BASIS,
   codeNormalisieren, codeGueltigesFormat, zufallsCode,
   eigenerCode, stand, einloesen, zahlungEingegangen, gutschriftenAnwenden,
-  paypalZahlungVerrechnen, monatspreis,
+  paypalZahlungVerrechnen, monatspreis, offeneListe, gutschriftCent,
 };

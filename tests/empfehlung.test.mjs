@@ -48,9 +48,9 @@ const anbieter = {
     if (stripeKaputt) throw new Error('Stripe nicht erreichbar');
     aufrufe.push(`stripe:${sub}:${cent}:${schluessel}`);
   },
-  async paypalErstatten(sale) {
+  async paypalErstatten(sale, cent) {
     if (paypalKaputt) throw new Error('PayPal nicht erreichbar');
-    aufrufe.push(`paypal:${sale}`);
+    aufrufe.push(cent == null ? `paypal:${sale}` : `paypal:${sale}:${cent}`);
   },
 };
 
@@ -134,12 +134,12 @@ await pruefe('Stripe nicht erreichbar: Gratismonat bleibt offen', async () => {
   gleich(fehler, true, 'Fehler gemeldet');
   gleich((await lies('empfehlungen/werber')).gutschriftenOffen, 1, 'offen');
 });
-await pruefe('Guthaben = Monatspreis (12,99 EUR), danach nichts mehr offen', async () => {
+await pruefe('Guthaben begrenzt auf den Beitrag des Geworbenen (9,99 statt 12,99 EUR), danach nichts mehr offen', async () => {
   aufrufe = [];
   const r = await E.gutschriftenAnwenden(db, W, anbieter, RECHNUNG_PLANS);
   gleich(r.ergebnis, 'stripe-guthaben', 'Ergebnis');
   gleich(aufrufe.length, 1, 'Aufrufe');
-  if (!aufrufe[0].startsWith('stripe:sub_werber:1299:')) throw new Error(aufrufe[0]);
+  if (!aufrufe[0].startsWith('stripe:sub_werber:999:')) throw new Error(aufrufe[0]);
   gleich((await lies('empfehlungen/werber')).gutschriftenOffen, 0, 'offen');
 });
 await pruefe('Zweiter Lauf bucht nichts doppelt', async () => {
@@ -224,6 +224,47 @@ await pruefe('Haengengebliebene PayPal-Erstattung wird nachgeholt, nie doppelt',
   aufrufe = [];
   await E.paypalZahlungVerrechnen(db, 'pp2', 'S-HAENGT', 9.99, 9.99, anbieter);
   gleich(aufrufe.length, 0, 'zweiter Aufruf');
+});
+
+console.log('\nBEGRENZUNG');
+await pruefe('Neukunden-Monat ist nicht begrenzt (eigener Tarif)', async () => {
+  await db.doc('fahrschulen/nk').set({ abo: 'unbegrenzt', aboStatus: 'aktiv', aboZahlungsart: 'stripe', aboSubscriptionId: 'sub_nk' });
+  await db.doc('empfehlungen/nk').set({ gutschriftenOffen: 1, offeneGutschriften: [{ deckelCent: null, grund: 'neukunde' }] });
+  aufrufe = [];
+  await E.gutschriftenAnwenden(db, { billingColl: 'fahrschulen', billingId: 'nk' }, anbieter, RECHNUNG_PLANS);
+  if (!aufrufe[0].startsWith('stripe:sub_nk:3499:')) throw new Error(aufrufe[0]);
+});
+await pruefe('Trick mit Zweitkonto: Unbegrenzt-Werber bekommt nur 9,99 EUR', async () => {
+  await db.doc('fahrschulen/gross').set({ abo: 'unbegrenzt', aboStatus: 'aktiv', aboZahlungsart: 'stripe', aboSubscriptionId: 'sub_gross' });
+  await db.doc('users/zweit').set({ abo: 'free' });
+  const cg = await E.eigenerCode(db, { billingColl: 'fahrschulen', billingId: 'gross' });
+  await E.einloesen(db, { billingColl: 'users', billingId: 'zweit' }, cg);
+  await E.zahlungEingegangen(db, 'zweit', 'rz', 9.99, Date.now(), 999);
+  aufrufe = [];
+  await E.gutschriftenAnwenden(db, { billingColl: 'fahrschulen', billingId: 'gross' }, anbieter, RECHNUNG_PLANS);
+  if (!aufrufe[0].startsWith('stripe:sub_gross:999:')) throw new Error(aufrufe[0]);
+});
+await pruefe('PayPal: begrenzte Gutschrift wird als Teilbetrag erstattet, Rest wird abgerechnet', async () => {
+  await db.doc('empfehlungen/ppt').set({ gutschriftenOffen: 1, offeneGutschriften: [{ deckelCent: 999, grund: 'empfehlung' }] });
+  aufrufe = [];
+  const r = await E.paypalZahlungVerrechnen(db, 'ppt', 'S-TEIL', 12.99, 12.99, anbieter);
+  gleich(r.erstattet, false, 'voll erstattet'); gleich(r.teilCent, 999, 'Teilbetrag');
+  gleich(aufrufe.join(), 'paypal:S-TEIL:999', 'Aufrufe');
+  gleich((await lies('empfehlungen/ppt')).gutschriftenOffen, 0, 'offen');
+});
+await pruefe('PayPal: erneut zugestellte Meldung - gleiches Ergebnis, keine zweite Erstattung', async () => {
+  aufrufe = [];
+  const r = await E.paypalZahlungVerrechnen(db, 'ppt', 'S-TEIL', 12.99, 12.99, anbieter);
+  gleich(r.teilCent, 999, 'Teilbetrag'); gleich(aufrufe.length, 0, 'Aufrufe');
+});
+await pruefe('PayPal-Fehler bei Teilerstattung: Gutschrift samt Deckel bleibt erhalten', async () => {
+  await db.doc('empfehlungen/ppf').set({ gutschriftenOffen: 1, offeneGutschriften: [{ deckelCent: 500, grund: 'empfehlung' }] });
+  paypalKaputt = true;
+  const r = await E.paypalZahlungVerrechnen(db, 'ppf', 'S-F', 9.99, 9.99, anbieter);
+  paypalKaputt = false;
+  gleich(r.erstattet, false, 'erstattet'); gleich(r.teilCent, undefined, 'kein Teilbetrag');
+  const d = await lies('empfehlungen/ppf');
+  gleich(d.gutschriftenOffen, 1, 'offen'); gleich(d.offeneGutschriften[0].deckelCent, 500, 'Deckel');
 });
 
 console.log(`\n${ok} bestanden, ${schlecht} fehlgeschlagen`);
