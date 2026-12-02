@@ -43,6 +43,9 @@ const CODE_ZEICHEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LAENGE = 6;
 const VERLAUF_MAX = 30;
 const LINK_BASIS = 'https://fahrsync.de/start.html?ref=';
+// Ab wann eine PayPal-Erstattung im Zustand 'laeuft' als haengengeblieben
+// gilt (laenger als jede Function-Laufzeit).
+const PAYPAL_HAENGT_MS = 15 * 60 * 1000;
 
 function codeNormalisieren(eingabe) {
   return String(eingabe || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
@@ -127,10 +130,16 @@ async function einloesen(db, ziel, eingabe, jetzt = Date.now()) {
   const eigenRef = db.doc(`empfehlungen/${ziel.billingId}`);
   const werberRef = db.doc(`empfehlungen/${werber.billingId}`);
   return db.runTransaction(async (tx) => {
-    const eigen = await tx.get(eigenRef);
+    const [eigen, werberSnap] = await Promise.all([tx.get(eigenRef), tx.get(werberRef)]);
     const e = eigen.exists ? eigen.data() : {};
     if (e.geworbenVon && e.geworbenVon.billingId) {
       return { ergebnis: e.geworbenVon.code === code ? 'schon-eingeloest' : 'schon-anderer' };
+    }
+    // Gegenseitiges Werben (A wirbt B, B wirbt A) ergaebe doppelte
+    // Gratismonate fuer dieselben zwei Konten - abweisen.
+    const w = werberSnap.exists ? werberSnap.data() : {};
+    if (w.geworbenVon && w.geworbenVon.billingId === ziel.billingId) {
+      return { ergebnis: 'gegenseitig' };
     }
     tx.set(eigenRef, {
       billingColl: ziel.billingColl,
@@ -156,14 +165,19 @@ async function zahlungEingegangen(db, billingId, rechnungId, betrag, jetzt = Dat
     if (!von || !von.billingId || e.bonusErteilt) return [];
     const werberRef = db.doc(`empfehlungen/${von.billingId}`);
     const werber = await tx.get(werberRef);
-    const w = werber.exists ? werber.data() : {};
+    // Kein Dokument mehr = Konto des Werbers wurde geloescht
+    // (loeschen.js). Dann nichts fuer ihn neu anlegen.
+    const werberDa = werber.exists;
+    const w = werberDa ? werber.data() : {};
 
-    tx.set(werberRef, {
-      belohnt: FieldValue.increment(1),
-      gutschriftenOffen: FieldValue.increment(BONUS_WERBER_MONATE),
-      gutschriftenGesamt: FieldValue.increment(BONUS_WERBER_MONATE),
-      verlauf: verlaufAnhaengen(w.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_WERBER_MONATE, grund: 'empfehlung' })),
-    }, { merge: true });
+    if (werberDa) {
+      tx.set(werberRef, {
+        belohnt: FieldValue.increment(1),
+        gutschriftenOffen: FieldValue.increment(BONUS_WERBER_MONATE),
+        gutschriftenGesamt: FieldValue.increment(BONUS_WERBER_MONATE),
+        verlauf: verlaufAnhaengen(w.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_WERBER_MONATE, grund: 'empfehlung' })),
+      }, { merge: true });
+    }
     const eigenNeu = { bonusErteilt: true, bonusAm: jetzt, bonusRechnung: rechnungId || null };
     if (BONUS_NEUKUNDE_MONATE > 0) {
       eigenNeu.gutschriftenOffen = FieldValue.increment(BONUS_NEUKUNDE_MONATE);
@@ -171,7 +185,7 @@ async function zahlungEingegangen(db, billingId, rechnungId, betrag, jetzt = Dat
       eigenNeu.verlauf = verlaufAnhaengen(e.verlauf, verlaufEintrag(jetzt, 'gutgeschrieben', { monate: BONUS_NEUKUNDE_MONATE, grund: 'neukunde' }));
     }
     tx.set(eigenRef, eigenNeu, { merge: true });
-    const ziele = [{ billingColl: von.billingColl, billingId: von.billingId }];
+    const ziele = werberDa ? [{ billingColl: von.billingColl, billingId: von.billingId }] : [];
     if (BONUS_NEUKUNDE_MONATE > 0) ziele.push({ billingColl: e.billingColl || null, billingId });
     return ziele;
   });
@@ -229,10 +243,16 @@ async function gutschriftenAnwenden(db, ziel, anbieter, plans, jetzt = Date.now(
     await db.runTransaction(async (tx) => {
       const s = await tx.get(ref);
       const d = s.exists ? s.data() : {};
-      tx.set(ref, {
+      const zurueck = {
         gutschriftenOffen: FieldValue.increment(reserviert.n),
         verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'stripe-fehlgeschlagen', { monate: reserviert.n })),
-      }, { merge: true });
+      };
+      // Laufnummer zuruecknehmen: Der naechste Versuch nutzt dann denselben
+      // Idempotenz-Schluessel. Hatte Stripe trotz Fehlermeldung (z. B.
+      // Zeitueberschreitung) schon gebucht, bucht die Wiederholung nicht
+      // ein zweites Mal.
+      if ((d.stripeBuchungen || 0) === reserviert.lauf) zurueck.stripeBuchungen = reserviert.lauf - 1;
+      tx.set(ref, zurueck, { merge: true });
     });
     throw err;
   }
@@ -253,7 +273,14 @@ async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anb
 
   const r = await db.runTransaction(async (tx) => {
     const [s, merker] = await Promise.all([tx.get(ref), tx.get(merkerRef)]);
-    if (merker.exists) return { schon: true };
+    if (merker.exists) {
+      const m = merker.data() || {};
+      // Haengengebliebene Reservierung (Absturz/Zeitueberschreitung zwischen
+      // Reservierung und Erstattung): Erstattung erneut versuchen. PayPal
+      // erstattet dieselbe Zahlung nie zweimal voll.
+      const haengt = m.status === 'laeuft' && (jetzt - (m.am || 0)) > PAYPAL_HAENGT_MS;
+      return haengt ? { nachholen: true } : { schon: true };
+    }
     const d = s.exists ? s.data() : {};
     if ((d.gutschriftenOffen || 0) < 1) return { nichts: true };
     tx.create(merkerRef, { billingId, betrag: Number(betrag), status: 'laeuft', am: jetzt });
@@ -268,6 +295,14 @@ async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anb
   try {
     await anbieter.paypalErstatten(saleId);
   } catch (err) {
+    if (r.nachholen) {
+      // Ob die erste Erstattung durchging, ist unklar (PayPal lehnt eine
+      // zweite Vollerstattung ab). Keine Rechnung, aber laut protokollieren,
+      // damit der Betreiber die Zahlung von Hand prueft.
+      console.error('Empfehlung: Erstattung von PayPal-Zahlung', saleId, 'fuer', billingId,
+        'unklar - bitte von Hand pruefen:', String((err && err.message) || err));
+      return { erstattet: true, wiederholung: true, unklar: true };
+    }
     // Erstattung gescheitert: Gratismonat zurueck, normal weiter (Rechnung).
     await db.runTransaction(async (tx) => {
       tx.delete(merkerRef);
@@ -275,14 +310,20 @@ async function paypalZahlungVerrechnen(db, billingId, saleId, betrag, preis, anb
     });
     return { erstattet: false, fehler: String((err && err.message) || err) };
   }
-  await db.runTransaction(async (tx) => {
-    const s = await tx.get(ref);
-    const d = s.exists ? s.data() : {};
-    tx.update(merkerRef, { status: 'erstattet', erstattetAm: Date.now() });
-    tx.set(ref, {
-      verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'verrechnet-paypal', { monate: 1, saleId })),
-    }, { merge: true });
-  });
+  // Das Geld ist zurueck. Scheitert ab hier nur noch die Buchfuehrung, darf
+  // der Aufrufer trotzdem KEINE Rechnung anlegen - also nicht werfen.
+  try {
+    await db.runTransaction(async (tx) => {
+      const s = await tx.get(ref);
+      const d = s.exists ? s.data() : {};
+      tx.update(merkerRef, { status: 'erstattet', erstattetAm: Date.now() });
+      tx.set(ref, {
+        verlauf: verlaufAnhaengen(d.verlauf, verlaufEintrag(Date.now(), 'verrechnet-paypal', { monate: 1, saleId })),
+      }, { merge: true });
+    });
+  } catch (err) {
+    console.error('Empfehlung: PayPal-Zahlung', saleId, 'erstattet, Vermerk aber nicht gespeichert:', String((err && err.message) || err));
+  }
   return { erstattet: true };
 }
 

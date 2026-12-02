@@ -186,5 +186,45 @@ await pruefe('Naechste Zahlung ohne offenen Gratismonat: normal', async () => {
   gleich(r.erstattet, false, 'erstattet'); gleich(aufrufe.length, 0, 'Aufrufe');
 });
 
+console.log('\nKORREKTUREN AUS DER PRUEFUNG');
+await pruefe('Gegenseitiges Werben wird abgewiesen', async () => {
+  await db.doc('users/ga').set({ abo: 'free' }); await db.doc('users/gb').set({ abo: 'free' });
+  const A = { billingColl: 'users', billingId: 'ga' }, Bz = { billingColl: 'users', billingId: 'gb' };
+  const ca = await E.eigenerCode(db, A), cb = await E.eigenerCode(db, Bz);
+  gleich((await E.einloesen(db, A, cb)).ergebnis, 'eingeloest', 'A loest B ein');
+  gleich((await E.einloesen(db, Bz, ca)).ergebnis, 'gegenseitig', 'B loest A ein');
+});
+await pruefe('Geloeschter Werber: kein Dokument wird neu angelegt, Neukunde bekommt seinen Monat', async () => {
+  await db.doc('users/weg').set({ abo: 'free' }); await db.doc('users/neu3').set({ abo: 'free' });
+  const cw = await E.eigenerCode(db, { billingColl: 'users', billingId: 'weg' });
+  await E.einloesen(db, { billingColl: 'users', billingId: 'neu3' }, cw);
+  await db.doc('empfehlungen/weg').delete();
+  const ziele = await E.zahlungEingegangen(db, 'neu3', 'r9', 9.99);
+  gleich((await db.doc('empfehlungen/weg').get()).exists, false, 'Werber-Dokument');
+  gleich(ziele.length, 1, 'Ziele');
+  gleich((await lies('empfehlungen/neu3')).gutschriftenOffen, 1, 'Neukunde offen');
+});
+await pruefe('Stripe-Fehler: Wiederholung nutzt denselben Idempotenz-Schluessel', async () => {
+  await db.doc('fahrschulen/stripe2').set({ abo: 'solo', aboStatus: 'aktiv', aboZahlungsart: 'stripe', aboSubscriptionId: 'sub_2' });
+  await db.doc('empfehlungen/stripe2').set({ gutschriftenOffen: 1 });
+  const Z = { billingColl: 'fahrschulen', billingId: 'stripe2' };
+  stripeKaputt = true;
+  try { await E.gutschriftenAnwenden(db, Z, anbieter, RECHNUNG_PLANS); } catch (e) {}
+  stripeKaputt = false; aufrufe = [];
+  await E.gutschriftenAnwenden(db, Z, anbieter, RECHNUNG_PLANS);
+  if (!aufrufe[0] || !aufrufe[0].endsWith(':empfehlung-stripe2-1')) throw new Error(aufrufe[0]);
+});
+await pruefe('Haengengebliebene PayPal-Erstattung wird nachgeholt, nie doppelt', async () => {
+  await db.doc('empfehlungen/pp2').set({ gutschriftenOffen: 0 });
+  await db.doc('paypalErstattungen/S-HAENGT').set({ billingId: 'pp2', status: 'laeuft', am: Date.now() - 60 * 60 * 1000 });
+  aufrufe = [];
+  const r = await E.paypalZahlungVerrechnen(db, 'pp2', 'S-HAENGT', 9.99, 9.99, anbieter);
+  gleich(r.erstattet, true, 'erstattet'); gleich(aufrufe.join(), 'paypal:S-HAENGT', 'Aufrufe');
+  gleich((await lies('paypalErstattungen/S-HAENGT')).status, 'erstattet', 'Merker');
+  aufrufe = [];
+  await E.paypalZahlungVerrechnen(db, 'pp2', 'S-HAENGT', 9.99, 9.99, anbieter);
+  gleich(aufrufe.length, 0, 'zweiter Aufruf');
+});
+
 console.log(`\n${ok} bestanden, ${schlecht} fehlgeschlagen`);
 process.exit(schlecht ? 1 : 0);

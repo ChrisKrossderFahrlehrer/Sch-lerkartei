@@ -4088,7 +4088,7 @@ window.doRegister = async () => {
       const dupSnap = await getDoc(doc(db, 'usernames', unameLower));
       if (dupSnap.exists()) {
         btn.disabled = false; btn.textContent = 'Konto erstellen';
-        setAuthError('Benutzername "' + username + '" ist bereits vergeben. Bitte einen anderen wählen.');
+        setAuthError('Da war jemand schneller. Bitte noch einmal auf „Konto erstellen“ tippen.');
         return;
       }
     } catch(dupErr) { /* usernames-Sammlung evtl. noch leer – weiter */ }
@@ -7668,7 +7668,17 @@ window.addProtokollEintrag = async () => {
   const notiz = document.getElementById('inp-proto-notiz').value.trim();
   const s = getStudent(activeId);
   const fortschritt = Math.min(overallProgress(s), 100);
-  const anzahlBisher = protokollEintraege.length + 1;
+  let anzahlBisher = protokollEintraege.length + 1;
+  // Noch nicht (oder fuer einen anderen Schueler) geladen, z. B. direkt nach
+  // "+ Fahrstunde": einmal frisch zaehlen statt mit 1 oder einer fremden
+  // Liste zu nummerieren.
+  if (!window.__DEMO && protokollGeladenFuer !== activeId) {
+    try {
+      const frisch = await getDocs(query(collection(db, 'protokoll'),
+        where('studentId', '==', activeId), where('uid', '==', currentUser.uid)));
+      anzahlBisher = frisch.size + 1;
+    } catch (e) { console.warn('Stunden-Nummer nachzaehlen:', e); }
+  }
   const unterschrift = (!isPlanung && !isSignatureEmpty() && sigCanvas)
     ? sigCanvas.toDataURL('image/png')
     : null;
@@ -7707,14 +7717,20 @@ window.addProtokollEintrag = async () => {
   await syncProtokollSnapshot(activeId);
 };
 
+// Fuer welchen Schueler die Liste protokollEintraege wirklich geladen ist.
+// Die Stunden-Nummer neuer Eintraege wird daraus gezaehlt - solange der
+// erste Snapshot noch fehlt, zaehlt addProtokollEintrag selbst nach.
+let protokollGeladenFuer = null;
 function listenProtokoll(studentId) {
   protoMiniOffset = 0;
+  protokollGeladenFuer = null;
   if (window.__DEMO) { protokollEintraege = ((window.__DEMO_PROTO||{})[studentId]||[]).map(x=>({...x})); try{renderProtokollScreen();}catch(e){} return; }
   if (unsubProtokoll) { unsubProtokoll(); unsubProtokoll = null; }
   const q = query(collection(db, 'protokoll'), where('studentId', '==', studentId), where('uid', '==', currentUser.uid));
   unsubProtokoll = onSnapshot(q, snap => {
     protokollEintraege = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     protokollEintraege.sort((a,b) => a.datum.localeCompare(b.datum));
+    protokollGeladenFuer = studentId;
     if (activeId === studentId) {
       renderDetail();
       const ps = document.getElementById('screen-protokoll');
@@ -8607,7 +8623,7 @@ const ABZEICHEN = [
   { id:'alle_sonder',     icon:'🛣️', name:'Alle Pflichtfahrten',beschr:'Alle Pflichtfahrten erledigt',   check: function(s) { var sf = s.sonderfahrten || {}; return SONDERFAHRTEN.every(function(f) { return (sf[f.key]||0) >= f.min; }); } },
   { id:'adk_halb',        icon:'📚', name:'Halbzeit',          beschr:'50% ADK abgehakt',                check: function(s) { return overallProgress(s) >= 50; } },
   { id:'adk_drei_viertel',icon:'🎯', name:'Fast fertig',       beschr:'75% Ausbildungsstand',            check: function(s) { return overallProgress(s) >= 75; } },
-  { id:'prüfungsreif',    icon:'🎓', name:'Prüfungsreif',      beschr:'90% Ausbildungsstand erreicht',   check: function(s) { return overallProgress(s) >= 90; } },
+  { id:'prüfungsreif',    icon:'🎓', name:'Prüfungsreif',      beschr:'Prüfungsampel auf Grün',          check: function(s) { return pruefungsAmpel(s).farbe === 'gruen'; } },
   { id:'fuenf_sterne',    icon:'🌟', name:'Superstar',         beschr:'5× mit ⭐⭐⭐⭐⭐ bewertet',       check: function(s,p) { return (p||[]).filter(function(e) { return e.sterne===5; }).length >= 5; } },
   { id:'b197_schalt',     icon:'⚙️', name:'Schaltprofi',       beschr:'B197 Schaltstunden abgeschlossen', check: function(s) { return s.klasse==='B197' && (s.schaltstunden||0)>=(s.zielSchaltstunden||10); } },
   { id:'testfahrt',       icon:'🏁', name:'Testfahrt',         beschr:'B197 Testfahrt bestanden',         check: function(s) { return s.testfahrtBestanden === true; } },
@@ -10659,6 +10675,10 @@ window.openProtokollModal = () => {
 // Klicks. Danach ist alles wie beim normalen Weg (Zurueck fuehrt zur Akte).
 window.schnellStunde = (id) => {
   try {
+    // Das Protokoll kommt asynchron (listenProtokoll). Bis dahin darf keine
+    // Liste eines ANDEREN Schuelers stehen bleiben - sonst zaehlte die neue
+    // Stunde (protokollEintraege.length + 1) dessen Eintraege mit.
+    if (activeId !== id) protokollEintraege = [];
     openDetail(id);
     openProtokollModal();
     openNeuerEintrag();

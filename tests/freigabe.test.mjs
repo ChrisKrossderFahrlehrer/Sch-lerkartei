@@ -72,5 +72,12 @@ await pruefe('Ohne Profil: nichts', async () => {
   gleich((await kontoSelbstFreischalten(db, 'gibtsnicht', T(true))).grund, 'kein-profil', 'Grund');
 });
 
+await pruefe('Gesperrtes Profil: Fahrschule wird nicht freigeschaltet', async () => {
+  await db.doc('users/sperrprofil').set({ typ: 'fahrschule', fahrschuleId: 'sperrprofil', status: 'gesperrt' });
+  await db.doc('fahrschulen/sperrprofil').set({ adminUid: 'sperrprofil', status: 'ausstehend' });
+  gleich((await kontoSelbstFreischalten(db, 'sperrprofil', T(true))).ok, false, 'ok');
+  gleich(await status('fahrschulen/sperrprofil'), 'ausstehend', 'Schule');
+});
+
 console.log(`\n${ok} bestanden, ${schlecht} fehlgeschlagen`);
 process.exit(schlecht ? 1 : 0);

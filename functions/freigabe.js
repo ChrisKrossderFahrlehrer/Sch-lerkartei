@@ -27,6 +27,9 @@ async function kontoSelbstFreischalten(db, uid, token, jetzt = Date.now()) {
   const u = uSnap.data();
   const fsId = u.fahrschuleId || uid;
   if (fsId !== uid) return { ok: false, grund: 'fremde-fahrschule' };
+  // Profil gesperrt (oder Zahlung offen): auch die Fahrschule nicht
+  // freischalten - der Betreiber hat hier bewusst entschieden.
+  if (u.status && u.status !== 'ausstehend' && u.status !== 'aktiv') return { ok: false, grund: 'status' };
 
   let geaendert = false;
   if (u.status === 'ausstehend') {
