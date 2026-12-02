@@ -285,6 +285,44 @@ const { rechnungAnlegen, RECHNUNG_PLANS, PAYPAL_PLAN_IDS, abrechnungsZiel, rechn
 const { aboStand, aboKuendigen, aboFortsetzen } = require('./abo');
 const { kuendigungVormerken, kuendigungAufheben, abgelaufeneAbosBeenden,
         KUENDIGUNG_ENTFERNEN } = require('./abo');
+// Empfehlungsprogramm (Fahrschulen werben Fahrschulen) - functions/empfehlung.js.
+const empfehlung = require('./empfehlung');
+const { kontoSelbstFreischalten } = require('./freigabe');
+
+// Wie ein Gratismonat beim Zahlungsdienstleister ankommt (Begruendung in
+// functions/empfehlung.js). Als Objekt, damit die Tests Attrappen nutzen.
+const EMPFEHLUNG_ANBIETER = {
+  async stripeGuthaben(subId, cent, schluessel, text) {
+    const stripe = new Stripe(STRIPE_SECRET_KEY.value());
+    const abo = await stripe.subscriptions.retrieve(subId);
+    const kunde = typeof abo.customer === 'string' ? abo.customer : abo.customer.id;
+    // Negativer Betrag = Guthaben; Stripe zieht es von der naechsten
+    // Rechnung ab. Fester Schluessel: eine Wiederholung bucht nicht doppelt.
+    await stripe.customers.createBalanceTransaction(kunde,
+      { amount: -cent, currency: 'eur', description: text },
+      { idempotencyKey: schluessel });
+  },
+  async paypalErstatten(saleId) {
+    const token = await paypalAccessToken(PAYPAL_CLIENT_ID.value(), PAYPAL_CLIENT_SECRET.value());
+    const r = await fetch(`https://api-m.paypal.com/v1/payments/sale/${encodeURIComponent(saleId)}/refund`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: '{}',   // leer = vollstaendige Erstattung
+    });
+    if (!r.ok) throw new Error('PayPal-Erstattung abgelehnt (' + r.status + ')');
+  },
+};
+
+// Gratismonate verrechnen - darf nie den Aufrufer (Zahlung, Freischaltung)
+// stoeren, deshalb hier abgefangen.
+async function empfehlungVerrechnen(ziel, anlass) {
+  try {
+    const r = await empfehlung.gutschriftenAnwenden(getFirestore(), ziel, EMPFEHLUNG_ANBIETER, RECHNUNG_PLANS);
+    if (r.ergebnis === 'stripe-guthaben') console.log('Empfehlung:', r.monate, 'Gratismonat(e) als Stripe-Guthaben fuer', ziel.billingId, '(' + anlass + ')');
+  } catch (e) {
+    console.error('Empfehlung: Verrechnen fehlgeschlagen fuer', ziel.billingId, '(' + anlass + '):', e.message);
+  }
+}
 
 // (exports.erstelleRechnung ist entfallen - zusammen mit dem Knopf
 //  "Test-Rechnung erzeugen" in der App. Die Funktion war ihrem eigenen
@@ -474,6 +512,9 @@ async function stripeAboAktivieren(billingColl, billingId, plan, planer, subscri
   const alt = billingSnap.data().aboGekuendigteSubscriptionId;
   if (alt && alt !== subscriptionId) Object.assign(felder, KUENDIGUNG_ENTFERNEN());
   await billingRef.update(felder);
+  // Wartende Gratismonate aus dem Empfehlungsprogramm jetzt als Guthaben
+  // einbuchen (faengt selbst alle Fehler ab).
+  await empfehlungVerrechnen({ billingColl, billingId }, 'stripe-abschluss');
   return billingSnap.data();
 }
 
@@ -983,6 +1024,25 @@ exports.paypalWebhook = onRequest(
         const monatspreis = billingData.aboPlaner ? planInfo.pricePlaner : planInfo.price;
         const einrichtung = billingData.aboPlaner ? planInfo.setupPlaner : planInfo.setup;
         const betrag = betragBezahlt || monatspreis;
+
+        // Empfehlungsprogramm: Ist ein Gratismonat offen, wird diese
+        // Monatszahlung sofort erstattet - dann entsteht keine Rechnung.
+        // Jeder Fehler hier faellt auf den normalen Weg (Rechnung) zurueck.
+        let gratis = { erstattet: false };
+        try {
+          gratis = await empfehlung.paypalZahlungVerrechnen(getFirestore(), billingId, saleId,
+            betragBezahlt, monatspreis, EMPFEHLUNG_ANBIETER);
+          if (gratis.fehler) console.error('paypalWebhook: Gratismonat nicht erstattet (' + gratis.fehler + ') - normale Rechnung fuer', billingId);
+        } catch (e) {
+          console.error('paypalWebhook: Empfehlungsprogramm fehlgeschlagen, normale Rechnung:', e.message);
+          gratis = { erstattet: false };
+        }
+        if (gratis.erstattet) {
+          await getFirestore().doc(`${billingColl}/${billingId}`).update({ aboLetzteZahlungAm: Date.now() });
+          console.log('paypalWebhook: Gratismonat - Zahlung', saleId, 'erstattet fuer', billingColl, billingId, gratis.wiederholung ? '(Wiederholung)' : '');
+          res.status(200).send('ok - Gratismonat erstattet'); return;
+        }
+
         const nummer = await rechnungAnlegen({
           billingId, empfaengerName: billingData.name || 'Kunde', b: billingData,
           plan: billingData.abo, planer: !!billingData.aboPlaner, planInfo, betrag,
@@ -1167,6 +1227,61 @@ async function aboImKontoVerwalten(request) {
   }
 }
 
+// ── Empfehlungsprogramm in der App ──────────────────────────────────
+const EMPFEHLUNG_MELDUNG = {
+  format: 'Ein Empfehlungscode hat 6 Zeichen, z. B. K7M2QX.',
+  unbekannt: 'Diesen Empfehlungscode gibt es nicht. Bitte noch einmal prüfen.',
+  eigener: 'Das ist dein eigener Empfehlungscode.',
+  'schon-kunde': 'Ein Empfehlungscode lässt sich nur vor der ersten Zahlung eintragen.',
+  'schon-anderer': 'Du hast bereits einen anderen Empfehlungscode eingetragen.',
+  'zu-viele': 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.',
+};
+async function empfehlungImKonto(request) {
+  const auth = request.auth;
+  if (!auth) throw new HttpsError('unauthenticated', 'Bitte anmelden.');
+  if (auth.token.firebase && auth.token.firebase.sign_in_provider === 'anonymous') {
+    throw new HttpsError('permission-denied', 'Nur für Fahrschulen und Fahrlehrer.');
+  }
+  const db = getFirestore();
+  const userSnap = await db.doc(`users/${auth.uid}`).get();
+  if (!userSnap.exists) throw new HttpsError('failed-precondition', 'Kein Profil gefunden.');
+  const ziel = abrechnungsZiel(userSnap.data(), auth.uid);
+  if (!ziel) {
+    return { ok: false, ergebnis: 'kein-inhaber', meldung: 'Das Empfehlungsprogramm läuft über den Inhaber deiner Fahrschule.' };
+  }
+  if (request.data.aktion === 'empfehlung-stand') {
+    return { ok: true, ...(await empfehlung.stand(db, ziel)) };
+  }
+  // Einloesen: Versuchsbremse gegen das Durchprobieren fremder Codes.
+  if (!(await versuchErlaubt('empfehlung:' + auth.uid, 20))) {
+    return { ok: false, ergebnis: 'zu-viele', meldung: EMPFEHLUNG_MELDUNG['zu-viele'] };
+  }
+  const r = await empfehlung.einloesen(db, ziel, request.data.code);
+  if (r.ergebnis === 'eingeloest' || r.ergebnis === 'schon-eingeloest') {
+    console.log('Empfehlung: Code eingeloest von', ziel.billingId);
+    return { ok: true, ergebnis: r.ergebnis, ...(await empfehlung.stand(db, ziel)) };
+  }
+  return { ok: false, ergebnis: r.ergebnis, meldung: EMPFEHLUNG_MELDUNG[r.ergebnis] || 'Der Code konnte nicht eingetragen werden.' };
+}
+
+// Jede neue Rechnung ist eine echte Zahlung. War es die erste eines
+// Geworbenen, bekommen Werber und Geworbener ihren Gratismonat
+// (functions/empfehlung.js). Fehler werden nur protokolliert - die Rechnung
+// selbst ist zu diesem Zeitpunkt laengst gespeichert.
+exports.empfehlungBeiZahlung = onDocumentCreated(
+  { document: 'rechnungen/{rechnungId}', secrets: [STRIPE_SECRET_KEY] },
+  async (event) => {
+    const r = event.data && event.data.data();
+    if (!r) return;
+    try {
+      const ziele = await empfehlung.zahlungEingegangen(getFirestore(), r.empfaengerId, event.params.rechnungId, r.betrag);
+      if (ziele.length) console.log('Empfehlung: Belohnung ausgeloest durch Zahlung von', r.empfaengerId);
+      for (const z of ziele) await empfehlungVerrechnen(z, 'belohnung');
+    } catch (e) {
+      console.error('Empfehlung: Auswertung der Zahlung fehlgeschlagen fuer', r.empfaengerId, e.message);
+    }
+  });
+
 // ── Nutzer beantragt die Loeschung seines Kontos ────────────────────
 exports.kontoLoeschungBeantragen = onCall(
   { secrets: [STRIPE_SECRET_KEY, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET] },
@@ -1177,6 +1292,18 @@ exports.kontoLoeschungBeantragen = onCall(
     const aktion = request.data && request.data.aktion;
     if (aktion === 'abo-kuendigen' || aktion === 'abo-fortsetzen' || aktion === 'abo-stand') {
       return aboImKontoVerwalten(request);
+    }
+    // Empfehlungsprogramm - aus demselben Grund ueber diese Function.
+    if (aktion === 'empfehlung-stand' || aktion === 'empfehlung-einloesen') {
+      return empfehlungImKonto(request);
+    }
+    // Neues eigenes Konto nach bestaetigter E-Mail freischalten
+    // (functions/freigabe.js) - ebenfalls ueber diese Function.
+    if (aktion === 'konto-freischalten') {
+      if (!request.auth) throw new HttpsError('unauthenticated', 'Bitte anmelden.');
+      const r = await kontoSelbstFreischalten(getFirestore(), request.auth.uid, request.auth.token);
+      if (r.geaendert) console.log('Konto automatisch freigeschaltet:', request.auth.uid);
+      return r;
     }
     // Eine unbekannte Aktion darf NIE als Loeschantrag durchgehen.
     if (aktion !== undefined && aktion !== null && aktion !== 'konto-loeschen') {
