@@ -602,6 +602,10 @@ async function stripeVerlaengerungsRechnung(invoice, stripeEventId) {
 
   const billingSnap = await getFirestore().doc(`${billingColl}/${billingId}`).get();
   if (!billingSnap.exists) return;
+  // Gratismonate, die bisher warten mussten (z. B. gutgeschrieben, waehrend
+  // das Abo gekuendigt war, und danach fortgesetzt), jetzt einbuchen -
+  // sonst blieben sie fuer immer offen. Faengt selbst alle Fehler ab.
+  await empfehlungVerrechnen({ billingColl, billingId }, 'stripe-verlaengerung');
   const b = billingSnap.data();
   if (!b.rechnungsStrasse || !b.rechnungsPlz || !b.rechnungsOrt) return;
 
@@ -1234,6 +1238,7 @@ const EMPFEHLUNG_MELDUNG = {
   eigener: 'Das ist dein eigener Empfehlungscode.',
   'schon-kunde': 'Ein Empfehlungscode lässt sich nur vor der ersten Zahlung eintragen.',
   'schon-anderer': 'Du hast bereits einen anderen Empfehlungscode eingetragen.',
+  gegenseitig: 'Ihr könnt euch nicht gegenseitig empfehlen.',
   'zu-viele': 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.',
 };
 async function empfehlungImKonto(request) {
