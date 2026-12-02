@@ -2123,9 +2123,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         <div style="font-weight:700">✏️ Name ändern</div>
         <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Vor- und Nachname korrigieren</div>
       </button>
+      <button onclick="document.getElementById('options-modal').classList.remove('open');openAmtlicherNachweis()" class="klasse-choice-btn">
+        <div style="font-weight:700">📄 Amtlicher Ausbildungsnachweis</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Nach Anlage 3 DV-FahrlG – zum Drucken oder als PDF</div>
+      </button>
       <button onclick="document.getElementById('options-modal').classList.remove('open');exportPDF()" class="klasse-choice-btn">
-        <div style="font-weight:700">📋 Ausbildungsnachweis als PDF</div>
-        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">ADK-Stand, Pflichtfahrten & Protokoll exportieren</div>
+        <div style="font-weight:700">📋 Ausbildungsstand als PDF</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">ADK-Stand, Pflichtfahrten & Protokoll – Übersicht</div>
       </button>
       <button onclick="document.getElementById('options-modal').classList.remove('open');openDatenexport()" class="klasse-choice-btn">
         <div style="font-weight:700">📤 Daten exportieren (DSGVO)</div>
@@ -2359,6 +2363,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <!-- Formular (erscheint nach Datum-Wahl) -->
     <div id="proto-form" style="display:none;padding:14px 16px">
 
+      <!-- Art, Beginn und Dauer: Pflichtangaben im amtlichen Ausbildungsnachweis
+           (Anlage 3 DV-FahrlG). Nur bei gefahrenen Stunden. -->
+      <div id="proto-form-nachweis" class="form-group">
+        <label class="form-label" for="inp-proto-kat">Art der Fahrstunde</label>
+        <select class="form-input" id="inp-proto-kat"></select>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <div style="flex:1;min-width:0"><label class="form-label" for="inp-proto-beginn">Beginn</label><input class="form-input" id="inp-proto-beginn" type="time" step="300"></div>
+          <div style="flex:1;min-width:0"><label class="form-label" for="inp-proto-min">Dauer</label>
+            <select class="form-input" id="inp-proto-min"><option value="45">45 Min.</option><option value="90">90 Min.</option><option value="135">135 Min.</option><option value="180">180 Min.</option><option value="225">225 Min.</option></select></div>
+        </div>
+      </div>
+
       <!-- Bewertung (nur bei Fahrstunde) -->
       <div id="proto-form-bewertung" class="form-group">
         <label class="form-label">Bewertung der Stunde</label>
@@ -2439,6 +2455,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <b style="color:var(--text)">Was danach passiert:</b> Nach der Kündigung kannst du die bezahlten Funktionen bis zum Ende des bereits bezahlten Zeitraums nutzen, mindestens aber noch 14 Tage. Danach läuft dein Konto im kostenlosen Tarif weiter – deine Schüler und alle Daten bleiben erhalten. Wenn du dein Konto ganz löschen möchtest: Einstellungen → „Konto und alle Daten löschen".
     </div>
     <button class="btn-sheet-cancel" onclick="document.getElementById('abo-verwalten-modal').classList.remove('open')" style="margin-top:16px">Schließen</button>
+  </div>
+</div>
+<!-- AMTLICHER AUSBILDUNGSNACHWEIS (Anlage 3 DV-FahrlG) -->
+<div class="modal-overlay" id="an-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="sheet-title">📄 Amtlicher Ausbildungsnachweis</div>
+    <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin:-4px 0 12px">Nach dem Muster in Anlage 3 DV-FahrlG (§ 31 Abs. 1 FahrlG, § 6 Abs. 2 FahrschAusbO). Die Fahrstunden kommen aus dem Protokoll dieses Schülers.</div>
+    <div id="an-hinweise"></div>
+    <div class="form-group"><label class="form-label" for="an-beantragt">Beantragte Klasse(n)</label><input class="form-input" id="an-beantragt" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label" for="an-vorbesitz">Vorbesitz der Klasse(n) <span style="color:var(--muted);font-weight:400">(optional)</span></label><input class="form-input" id="an-vorbesitz" autocomplete="off" placeholder="z. B. AM"></div>
+    <div class="form-group"><label class="form-label" for="an-aufstieg">Ausbildung</label>
+      <select class="form-input" id="an-aufstieg"><option value="">Ersterwerb</option><option value="unter2">Erweiterung – Vorbesitz unter 2 Jahren</option><option value="ab2">Erweiterung – Vorbesitz ab 2 Jahren</option></select></div>
+    <div class="form-group"><label class="form-label" for="an-flnr">Fahrlehrer-Nr. <span style="color:var(--muted);font-weight:400">(optional)</span></label><input class="form-input" id="an-flnr" autocomplete="off"></div>
+    <div id="an-fehlend"></div>
+    <button class="btn-main" id="an-btn" onclick="erstelleAmtlichenNachweis()">📄 Nachweis erstellen</button>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('an-modal').classList.remove('open')" style="margin-top:8px;width:100%">Schließen</button>
   </div>
 </div>
 <div class="modal-overlay" id="empfehlung-modal" onclick="closeModal(event)">
@@ -3336,6 +3368,8 @@ import { signInAnonymously, getAuth, initializeAuth, browserSessionPersistence, 
 import { getFirestore, enableIndexedDbPersistence, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, getDocs, getDoc, serverTimestamp, Timestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, listAll, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+// Amtlicher Ausbildungsnachweis und Druckansicht: gemeinsam mit dem Kalender.
+import { AN_KATEGORIEN, nachweisHtml, zeigeDruckansicht } from "./nachweis.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD490kLzTOq3h3VdQ9ZqWZd_aXcDRfxBOs",
@@ -3839,8 +3873,8 @@ function __demoDaten(){
   ];
   const proto={
     'demo-s1':[
-      { id:'demo-p1', studentId:'demo-s1', uid:'demo-user', datum:iso(-7), notiz:'Einparken geuebt, klappt gut.', maengel:['Schulterblick'], sterne:4, stunde:28, fortschritt:85, unterschrift:null, typ:'fahrstunde', createdAt:nm(7) },
-      { id:'demo-p2', studentId:'demo-s1', uid:'demo-user', datum:iso(-3), notiz:'Autobahn, sehr sicher.', maengel:[], sterne:5, stunde:30, fortschritt:95, unterschrift:null, typ:'fahrstunde', createdAt:nm(3) },
+      { id:'demo-p1', studentId:'demo-s1', uid:'demo-user', datum:iso(-7), notiz:'Einparken geuebt, klappt gut.', maengel:['Schulterblick'], sterne:4, stunde:28, fortschritt:85, unterschrift:null, typ:'fahrstunde', kategorie:'Gf', beginn:'15:30', minuten:45, createdAt:nm(7) },
+      { id:'demo-p2', studentId:'demo-s1', uid:'demo-user', datum:iso(-3), notiz:'Autobahn, sehr sicher.', maengel:[], sterne:5, stunde:30, fortschritt:95, unterschrift:null, typ:'fahrstunde', kategorie:'AB', beginn:'09:00', minuten:90, createdAt:nm(3) },
       { id:'demo-p3', studentId:'demo-s1', uid:'demo-user', datum:iso(3), notiz:'Naechste Stunde: Nachtfahrt.', maengel:[], sterne:0, stunde:0, fortschritt:0, unterschrift:null, typ:'planung', createdAt:now }
     ],
     'demo-s2':[ { id:'demo-p4', studentId:'demo-s2', uid:'demo-user', datum:iso(-5), notiz:'Erste Stunden, Grundlagen.', maengel:['Kupplung'], sterne:3, stunde:6, fortschritt:20, unterschrift:null, typ:'fahrstunde', createdAt:nm(5) } ],
@@ -4255,6 +4289,155 @@ function sendRegistrationNotification({ name, email, username, typ, code }) {
   } catch(e) { console.error('EmailJS Init:', e); }
 }
 
+
+/* ==== AMTLICHER AUSBILDUNGSNACHWEIS (Anlage 3 DV-FahrlG) aus der Kartei ====
+   Vorher gab es den amtlichen Nachweis nur im Kalender (Zusatzmodul); die
+   Kartei bot nur die ADK-Uebersicht. Jetzt erzeugt die Kartei ihn selbst -
+   mit derselben Vorlage (nachweis.js). Praktische Stunden kommen aus dem
+   Protokoll (Art, Beginn, Dauer je Stunde). Theorie erfasst die Kartei
+   nicht: die Themenliste erscheint mit leeren Zeilen zum Ausfuellen, bzw.
+   der Kalender liefert sie (dort Nachweis erstellen).
+   Ausgestellt wird der Nachweis von der Fahrschule: wie im Kalender nur fuer
+   Inhaber und eigenstaendige Fahrlehrer. */
+function protoNachweisFelderVorbelegen() {
+  const kat = document.getElementById('inp-proto-kat');
+  if (kat && !kat.options.length) {
+    kat.innerHTML = AN_KATEGORIEN.map(k => `<option value="${escHtml(k.code)}">${escHtml(k.code)} – ${escHtml(k.label)}</option>`).join('');
+  }
+  if (kat) kat.value = 'Üst';
+  const min = document.getElementById('inp-proto-min'); if (min) min.value = '45';
+  // Beginn vorbelegen: jetzt minus 45 Minuten, auf 5 Minuten gerundet -
+  // eingetragen wird meist direkt nach der Stunde. Laesst sich aendern.
+  const b = document.getElementById('inp-proto-beginn');
+  if (b) {
+    const d = new Date(Date.now() - 45 * 60000);
+    d.setMinutes(Math.round(d.getMinutes() / 5) * 5);
+    b.value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+}
+let __anEintraege = [];
+const anGefahren = (liste) => liste
+  .filter(e => e && e.typ !== 'planung' && e.datum && String(e.datum) <= heuteLokal())
+  .sort((a, b) => (String(a.datum) + (a.beginn || '')).localeCompare(String(b.datum) + (b.beginn || '')));
+async function ladeNachweisEintraege(studentId) {
+  if (window.__DEMO) return ((window.__DEMO_PROTO || {})[studentId] || []).map(x => ({ ...x }));
+  // Inhaber: alle Stunden des Schuelers in der Fahrschule, auch von
+  // angestellten Fahrlehrern. Lehnen die Regeln das ab, die eigenen.
+  const abfragen = [];
+  if (window.__userTyp === 'fahrschule' && currentUser._fahrschuleId) {
+    abfragen.push(query(collection(db, 'protokoll'), where('studentId', '==', studentId), where('fahrschuleId', '==', currentUser._fahrschuleId)));
+  }
+  abfragen.push(query(collection(db, 'protokoll'), where('studentId', '==', studentId), where('uid', '==', currentUser.uid)));
+  for (const q of abfragen) {
+    try { return (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })); }
+    catch (e) { console.warn('Nachweis: Protokoll laden', e); }
+  }
+  return [];
+}
+function anFehlendZeichnen() {
+  const box = document.getElementById('an-fehlend'); if (!box) return;
+  const fehlt = anGefahren(__anEintraege).filter(e => !e.kategorie || !e.minuten);
+  if (!fehlt.length) { box.innerHTML = ''; return; }
+  const optKat = AN_KATEGORIEN.map(k => `<option value="${escHtml(k.code)}">${escHtml(k.code)} – ${escHtml(k.label)}</option>`).join('');
+  const optMin = [45, 90, 135, 180, 225].map(m => `<option value="${m}">${m} Min.</option>`).join('');
+  box.innerHTML = `<div style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.45);border-radius:12px;padding:12px;margin:4px 0 14px">
+    <div style="font-weight:800;font-size:0.85rem;margin-bottom:4px">✍️ ${fehlt.length} Fahrstunde${fehlt.length === 1 ? '' : 'n'} ohne Art/Dauer</div>
+    <div style="font-size:0.74rem;color:var(--muted);line-height:1.45;margin-bottom:10px">Ältere Einträge haben diese Angaben noch nicht. Bitte ergänzen – sonst steht im Nachweis „Kategorie fehlt“.</div>
+    ${fehlt.map(e => `<div class="an-zeile" data-id="${escHtml(e.id)}" style="border-top:1px solid var(--border);padding:8px 0">
+      <div style="font-size:0.78rem;font-weight:700;margin-bottom:6px">${escHtml(formatDate(e.datum))}${e.stunde ? ' · ' + escHtml(e.stunde) + '. Std.' : ''}</div>
+      <select class="form-input an-kat" style="margin-bottom:6px">${optKat}</select>
+      <div style="display:flex;gap:6px"><input class="form-input an-beginn" type="time" step="300" value="${escHtml(e.beginn || '')}" aria-label="Beginn" style="flex:1;min-width:0"><select class="form-input an-min" style="flex:1;min-width:0">${optMin}</select></div>
+    </div>`).join('')}
+    <button class="btn-sheet-cancel" style="width:100%;margin-top:8px;background:var(--surface2)" onclick="anFehlendSpeichern()">💾 Angaben speichern</button>
+  </div>`;
+  box.querySelectorAll('.an-zeile').forEach(z => {
+    const e = __anEintraege.find(x => x.id === z.dataset.id) || {};
+    z.querySelector('.an-kat').value = e.kategorie || 'Üst';
+    z.querySelector('.an-min').value = String(e.minuten || 45);
+  });
+}
+window.anFehlendSpeichern = async () => {
+  const zeilen = [...document.querySelectorAll('#an-fehlend .an-zeile')];
+  let ok = 0, fehler = 0;
+  for (const z of zeilen) {
+    const felder = { kategorie: z.querySelector('.an-kat').value, minuten: Number(z.querySelector('.an-min').value) || 45, beginn: z.querySelector('.an-beginn').value || '' };
+    try {
+      await dbUpd(doc(db, 'protokoll', z.dataset.id), felder);
+      const e = __anEintraege.find(x => x.id === z.dataset.id); if (e) Object.assign(e, felder);
+      ok++;
+    } catch (err) { console.warn('Nachweis: Angaben speichern', err); fehler++; }
+  }
+  toast(fehler ? `⚠️ ${ok} gespeichert, ${fehler} fehlgeschlagen` : `✅ ${ok} Fahrstunde${ok === 1 ? '' : 'n'} ergänzt`);
+  anFehlendZeichnen();
+};
+window.openAmtlicherNachweis = async () => {
+  const s = getStudent(activeId); if (!s) return;
+  if (!window.__DEMO && !window.__billingOwner) {
+    toast('ℹ️ Den Ausbildungsnachweis stellt die Fahrschule aus – bitte an den Inhaber wenden.');
+    return;
+  }
+  const klasse = s.klasse === 'B-Auto' ? 'B' : (s.klasse || 'B');
+  document.getElementById('an-beantragt').value = (s.klassen && s.klassen.length ? s.klassen : [klasse]).map(k => k === 'B-Auto' ? 'B' : k).join(', ');
+  const fehltS = [];
+  if (!s.geburt) fehltS.push('Geburtsdatum des Schülers');
+  if (!s.strasse || !s.plz || !s.ort) fehltS.push('Anschrift des Schülers');
+  if (window.__fsAdresseOk === false) fehltS.push('Anschrift der Fahrschule (Einstellungen)');
+  document.getElementById('an-hinweise').innerHTML =
+    (fehltS.length ? `<div style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.4);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:0.78rem;line-height:1.5">⚠️ Es fehlt noch: <b>${fehltS.map(escHtml).join(', ')}</b>. Im Nachweis bleibt das Feld sonst leer.</div>` : '')
+    + `<div style="background:var(--surface2);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:0.76rem;line-height:1.5;color:var(--muted)">📖 Den <b style="color:var(--text)">Theorieunterricht</b> erfasst die Kartei nicht: Die Themen stehen im Nachweis mit leeren Zeilen zum Eintragen.${currentUser && currentUser._kalenderAktiv ? ' Mit dem Planer kannst du Theorie im Kalender erfassen und den Nachweis dort erstellen.' : ''}</div>`;
+  document.getElementById('an-fehlend').innerHTML = '<div style="color:var(--muted);font-size:0.8rem;margin-bottom:12px">Fahrstunden werden geladen…</div>';
+  document.getElementById('an-modal').classList.add('open');
+  __anEintraege = await ladeNachweisEintraege(activeId);
+  anFehlendZeichnen();
+};
+window.erstelleAmtlichenNachweis = async () => {
+  const s = getStudent(activeId); if (!s) return;
+  const btn = document.getElementById('an-btn'); btn.disabled = true; btn.textContent = 'Wird erstellt…';
+  try {
+    const klasse = s.klasse === 'B-Auto' ? 'B' : (s.klasse || 'B');
+    let fs = { name: currentUser._fsName || currentUser.displayName || '', strasse: '', plz: '', ort: '' };
+    if (window.__billingDocRef && !window.__DEMO) {
+      try {
+        const d = await getDoc(doc(db, window.__billingDocRef.coll, window.__billingDocRef.id));
+        if (d.exists()) { const b = d.data(); fs = { name: b.fahrschuleName || b.name || fs.name, strasse: b.rechnungsStrasse || '', plz: b.rechnungsPlz || '', ort: b.rechnungsOrt || '' }; }
+      } catch (e) { console.warn('Nachweis: Fahrschul-Anschrift', e); }
+    }
+    const fahrten = anGefahren(__anEintraege).map(e => {
+      const [y, m, t] = String(e.datum).split('-').map(Number);
+      const zeit = /^(\d{1,2}):(\d{2})$/.exec(e.beginn || '');
+      const start = new Date(y, (m || 1) - 1, t || 1, zeit ? Number(zeit[1]) : 12, zeit ? Number(zeit[2]) : 0).getTime();
+      const min = Number(e.minuten) || 0;
+      // Datum und Uhrzeit so ausgeben, wie eingetragen - nicht ueber die
+      // Zeitzone des Geraets umgerechnet.
+      const datumText = `${String(t || '').padStart(2,'0')}.${String(m || '').padStart(2,'0')}.${y || ''}`;
+      const beginnText = zeit ? `${zeit[1].padStart(2,'0')}:${zeit[2]}` : '';
+      return { start, ende: start + min * 60000, min, kat: e.kategorie || '?', lehrer: e.uid, ohneUhrzeit: !zeit, datumText, beginnText };
+    });
+    const lehrerNamen = {};
+    for (const uid of [...new Set(fahrten.map(f => f.lehrer).filter(Boolean))]) {
+      if (currentUser && uid === currentUser.uid) { lehrerNamen[uid] = currentUser.displayName || ''; continue; }
+      if (window.__DEMO) continue;
+      try { const u = await getDoc(doc(db, 'users', uid)); if (u.exists()) lehrerNamen[uid] = String(u.data().name || '').trim(); } catch (e) {}
+    }
+    const html = nachweisHtml({
+      fs, klasse,
+      beantragt: document.getElementById('an-beantragt').value.trim(),
+      vorbesitz: document.getElementById('an-vorbesitz').value.trim(),
+      aufstieg: document.getElementById('an-aufstieg').value,
+      flnr: document.getElementById('an-flnr').value.trim(),
+      koop: '', koopName: '',
+      schueler: { nachname: s.nachname || '', vorname: s.vorname || '', geb: s.geburt || '', strasse: s.strasse || '', plz: s.plz || '', ort: s.ort || '' },
+      fahrten, theorie: [], lehrerNamen,
+      sigLehrer: null, sigSchueler: s.abschlussUnterschrift || null,
+      ohneLeiste: true,
+    });
+    document.getElementById('an-modal').classList.remove('open');
+    zeigeDruckansicht(html, `Ausbildungsnachweis ${s.nachname || ''}, ${s.vorname || ''}`);
+  } catch (e) {
+    console.error('Amtlicher Nachweis:', e);
+    toast('⚠️ Nachweis konnte nicht erstellt werden.');
+  } finally { btn.disabled = false; btn.textContent = '📄 Nachweis erstellen'; }
+};
 
 /* ==== EMPFEHLUNGSPROGRAMM (functions/empfehlung.js) ====
    Jede Fahrschule bzw. jeder eigenstaendige Fahrlehrer hat einen eigenen
@@ -7696,6 +7879,12 @@ window.addProtokollEintrag = async () => {
       fortschritt: isPlanung ? 0  : fortschritt,
       unterschrift:unterschrift || null,
       typ:         isPlanung ? 'planung' : 'fahrstunde',
+      // Fuer den amtlichen Ausbildungsnachweis (Anlage 3): Art, Beginn, Dauer
+      ...(isPlanung ? {} : {
+        kategorie: document.getElementById('inp-proto-kat').value || 'Üst',
+        beginn:    document.getElementById('inp-proto-beginn').value || '',
+        minuten:   Number(document.getElementById('inp-proto-min').value) || 45,
+      }),
       createdAt:   Date.now()
     });
   } catch(e) {
@@ -10711,6 +10900,7 @@ window.openNeuerEintrag = () => {
   document.querySelectorAll('.mangel-chip').forEach(c => c.classList.remove('active'));
   document.querySelectorAll('.stern-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('inp-proto-notiz').value = '';
+  protoNachweisFelderVorbelegen();
   if (typeof clearSignature === 'function') clearSignature();
   // Form ausblenden bis Datum gewählt
   document.getElementById('proto-datum-zeile').style.display = 'none';
@@ -10816,6 +11006,7 @@ window.protoWaehlDatum = (dateStr) => {
   // Formular anpassen
   document.getElementById('proto-form').style.display = 'block';
   document.getElementById('proto-form-bewertung').style.display = isZukunft ? 'none' : 'block';
+  document.getElementById('proto-form-nachweis').style.display  = isZukunft ? 'none' : 'block';
   document.getElementById('proto-form-maengel').style.display   = isZukunft ? 'none' : 'block';
   document.getElementById('proto-form-sig').style.display       = isZukunft ? 'none' : 'block';
   if (!isZukunft) setTimeout(() => initSignaturePad(), 40); // FIX: Signatur-Canvas erst initialisieren, wenn sichtbar
@@ -11549,35 +11740,7 @@ window.exportPDF = () => {
   zeigeDruckansicht(html, 'Ausbildungsnachweis');
 };
 
-// ── Druckansicht IN der App ─────────────────────────────────────────
-// Vorher: window.open('', '_blank', 'noopener') + document.write. Mit
-// 'noopener' liefert window.open aber IMMER null - der Nachweis kam nie an
-// (leerer Tab bzw. "Popup blockiert"). Ausserdem oeffnet die iPhone-App vom
-// Startbildschirm neue Fenster ohnehin unzuverlaessig. Jetzt erscheint das
-// Dokument in einer Vollbild-Ansicht innerhalb der App; "Drucken / PDF"
-// oeffnet den Druckdialog (dort auch "Als PDF sichern" bzw. teilen).
-function zeigeDruckansicht(html, titel) {
-  const alt = document.getElementById('druckansicht');
-  if (alt) alt.remove();
-  const box = document.createElement('div');
-  box.id = 'druckansicht';
-  box.setAttribute('role', 'dialog');
-  box.setAttribute('aria-label', titel);
-  box.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#e9ecef;display:flex;flex-direction:column';
-  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:var(--surface);border-bottom:1px solid var(--border)">'
-    + '<div style="flex:1;min-width:0;font-weight:800;font-size:0.95rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(titel) + '</div>'
-    + '<button type="button" class="btn-main" id="druckansicht-drucken" aria-label="Drucken oder als PDF sichern" style="width:auto;margin:0;padding:0 14px;min-height:40px;font-size:0.85rem;white-space:nowrap">🖨️ PDF</button>'
-    + '<button type="button" class="btn-sheet-cancel" id="druckansicht-zu" aria-label="Schließen" style="width:auto;margin:0;padding:0 14px;min-height:40px">✕</button></div>'
-    + '<iframe id="druckansicht-rahmen" title="' + escHtml(titel) + '" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
-  document.body.appendChild(box);
-  const rahmen = box.querySelector('#druckansicht-rahmen');
-  rahmen.srcdoc = html;
-  box.querySelector('#druckansicht-zu').onclick = () => box.remove();
-  box.querySelector('#druckansicht-drucken').onclick = () => {
-    try { rahmen.contentWindow.focus(); rahmen.contentWindow.print(); }
-    catch (e) { console.warn('Drucken:', e); window.print(); }
-  };
-}
+// Druckansicht: zeigeDruckansicht() aus nachweis.js (gemeinsam mit dem Kalender).
 
 // ─────────────────────────────────────────
 // 💬 CHAT – Fahrlehrer ↔ Schüler
@@ -11828,7 +11991,7 @@ const TUTORIAL_STEPS = [
   {
     emoji: '📅',
     title: 'Kalender',
-    text: 'Im Kalender buchen Schüler ihre Fahrstunden online – du bestätigst nur noch. Als Inhaber oder eigenständiger Fahrlehrer erstellst du dort auch den Ausbildungsnachweis. 14 Tage kostenlos testen über den ⭐-Button.',
+    text: 'Im Kalender buchen Schüler ihre Fahrstunden online – du bestätigst nur noch. Theorieunterricht erfasst du dort ebenfalls – er erscheint dann im amtlichen Ausbildungsnachweis. 14 Tage kostenlos testen über den ⭐-Button.',
     target: null,
   },
   {
