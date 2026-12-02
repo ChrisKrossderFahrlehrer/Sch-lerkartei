@@ -337,7 +337,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Meine Akte">
-<link rel="apple-touch-icon" href="./icon-192.png?v=3">
+<link rel="apple-touch-icon" href="./icon-192.png?v=4">
 </head>
 <body>
 <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ADK Schüler-Portal – Deine Ausbildung im Blick</h1>
@@ -403,7 +403,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   
   <div class="login-wrap">
     <div class="login-logo">
-      <img src="./icon-192.png?v=3" alt="ADK" style="height:80px;width:80px;border-radius:50%;display:block;margin:0 auto 8px" onerror="this.style.display='none'">
+      <img src="./icon-192.png?v=4" alt="ADK" style="height:80px;width:80px;border-radius:50%;display:block;margin:0 auto 8px" onerror="this.style.display='none'">
       <div class="login-title">Schüler-Portal</div>
       <div class="login-sub">von FahrSync</div>
     </div>
@@ -877,6 +877,31 @@ function renderCurrentTab() {
   }
 }
 
+// ── Pruefungsampel ─────────────────────────────────────────────
+// Kommt fertig berechnet vom Fahrlehrer (buildPortalSnapshot in index.html),
+// damit Schueler und Fahrlehrer dieselbe Ampel sehen. Aeltere Schnappschuesse
+// ohne das Feld: keine Karte, bis der Fahrlehrer das naechste Mal speichert.
+function ampelKarteHTML(s) {
+  const a = s && s.pruefungsampel;
+  if (!a || !a.farbe) return '';
+  const f = { gruen: ['🟢', 'var(--accent2)', 'rgba(63,185,80,0.14)'],
+              gelb:  ['🟡', 'var(--accent)',  'rgba(240,180,41,0.14)'],
+              rot:   ['🔴', 'var(--danger)',  'rgba(248,81,73,0.12)'] }[a.farbe] || ['⚪', 'var(--muted)', 'var(--surface)'];
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const offen = Array.isArray(a.offen) ? a.offen : [];
+  const unten = offen.length
+    ? '<div style="font-size:0.78rem;color:var(--muted);margin:12px 0 6px">Bis zur Prüfung fehlt noch:</div>'
+      + '<ul style="margin:0;padding:0;list-style:none;display:grid;gap:6px">'
+      + offen.map(x => '<li style="background:var(--surface);border-radius:10px;padding:9px 12px;font-size:0.85rem">• ' + esc(x) + '</li>').join('')
+      + '</ul>'
+    : '<div style="font-size:0.85rem;line-height:1.5;margin-top:12px">Alle Voraussetzungen sind erfüllt. Sprich mit deinem Fahrlehrer über den Prüfungstermin! 🎉</div>';
+  return '<div class="card">'
+    + '<div class="card-title">🚦 Deine Prüfungsampel</div>'
+    + '<div style="display:inline-flex;align-items:center;gap:8px;background:' + f[2] + ';color:' + f[1] + ';border:1px solid ' + f[1] + ';border-radius:999px;padding:6px 14px;font-weight:800;font-size:0.95rem">' + f[0] + ' ' + esc(a.text) + '</div>'
+    + unten
+    + '</div>';
+}
+
 // ── Dashboard ──────────────────────────────────────────────────
 function renderDashboard() {
   const s    = codeData.studentSnapshot || {};
@@ -968,6 +993,8 @@ function renderDashboard() {
           </div>
         </div>
       </div>
+
+      ${ampelKarteHTML(s)}
 
       <!-- Pflichtfahrten -->
       <div class="card">

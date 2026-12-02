@@ -54,12 +54,12 @@
 <link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="./manifest.json">
 <!-- iOS: quadratisches Icon, iOS rundet selbst -->
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=3">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=4">
 <!-- Browser-Favicon (rund) -->
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=3">
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=3">
-<link rel="shortcut icon" href="./icon-192.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=4">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=4">
+<link rel="shortcut icon" href="./icon-192.png?v=4">
 <title>FahrSync – Digitale Kartei für Fahrlehrer</title>
 <!-- Schriften lokal statt von Google (DSGVO, siehe werkzeug/schriften-holen.py) -->
 <link href="./schriften/schriften.css" rel="stylesheet">
@@ -656,6 +656,16 @@ body.light .student-card { box-shadow:0 3px 0 rgba(16,24,40,0.12), 0 7px 16px rg
 .badge-amber { background:rgba(240,180,41,0.15); color:var(--accent); }
 .badge-blue  { background:rgba(88,166,255,0.15); color:var(--blue); }
 .badge-gray  { background:var(--surface2); color:var(--muted); }
+/* Einstellungen: aufklappbare Gruppen */
+.schnell-stunde { margin-top:6px; background:rgba(240,180,41,0.12); color:var(--accent); border:1px solid rgba(240,180,41,0.45); border-radius:999px; padding:4px 11px; min-height:28px; font-size:0.72rem; font-weight:800; font-family:inherit; cursor:pointer; }
+.schnell-stunde:active { transform:scale(0.97); }
+.einst-gruppe { border:1px solid var(--border); border-radius:14px; margin:0 0 10px; background:var(--surface); overflow:hidden; }
+.einst-gruppe > summary { list-style:none; cursor:pointer; padding:14px 16px; font-weight:800; font-size:0.92rem; display:flex; align-items:center; justify-content:space-between; min-height:48px; -webkit-tap-highlight-color:transparent; }
+.einst-gruppe > summary::-webkit-details-marker { display:none; }
+.einst-gruppe > summary::after { content:'›'; font-size:1.3rem; line-height:1; color:var(--muted); transform:rotate(90deg); transition:transform .2s ease; }
+.einst-gruppe[open] > summary::after { transform:rotate(-90deg); }
+.einst-gruppe > .einst-inhalt { padding:2px 14px 12px; }
+#settings-modal .btn-sheet-cancel, #settings-modal .btn-main { display:block; width:100%; }
 /* Pruefungsampel in der Schuelerliste - antippbar, daher als Knopf */
 .ampel-pill { border:1px solid transparent; cursor:pointer; font-family:inherit; line-height:1.3; min-height:24px; }
 .ampel-gruen { background:rgba(63,185,80,0.16); color:var(--accent2); border-color:rgba(63,185,80,0.45); }
@@ -1636,7 +1646,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
      ungewolltes Ausloggen, obwohl keines stattfindet. Wird direkt in
      onAuthStateChanged entfernt, sobald die erste echte Antwort da ist. -->
 <div id="auth-resolving-overlay" style="position:fixed;inset:0;z-index:9999;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
-  <img class="lade-logo" src="./icon-192.png?v=3" alt="FahrSync" style="width:64px;height:64px;object-fit:contain;border-radius:16px">
+  <img class="lade-logo" src="./icon-192.png?v=4" alt="FahrSync" style="width:64px;height:64px;object-fit:contain;border-radius:16px">
   <div class="lade-name" style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;color:var(--accent);opacity:0.85">FahrSync</div>
   <div class="lade-balken" aria-hidden="true"><span></span></div>
   <div id="auth-hilfe" style="display:none;max-width:320px;text-align:center;padding:0 20px;font-size:0.82rem;line-height:1.5;color:var(--muted)">
@@ -1786,7 +1796,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 
   <div class="login-box">
     <div style="display:flex;justify-content:center;margin-bottom:6px">
-      <img src="./icon-512.png?v=3" alt="Ausbildungsdiagrammkarte" style="height:130px;width:130px;border-radius:50%;display:block" onerror="this.style.display='none'">
+      <img src="./icon-512.png?v=4" alt="FahrSync" style="height:130px;width:130px;border-radius:50%;display:block" onerror="this.style.display='none'">
     </div>
     <div class="tabs">
       <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Anmelden</button>
@@ -1840,19 +1850,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <div class="form-group">
         <label class="form-label">E-Mail-Adresse</label>
         <input class="form-input" id="reg-email" type="email" placeholder="z. B. info@fahrschule.de" autocapitalize="none" autocomplete="email">
-        <div style="font-size:0.72rem;color:var(--muted);margin-top:5px">Deine echte E-Mail. Zum Anmelden und für Passwort-Zurücksetzen.</div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Benutzername</label>
-        <input class="form-input" id="reg-username" type="text" autocomplete="username" placeholder="z. B. fahrschule.mustermann" autocapitalize="none">
-        <div style="font-size:0.72rem;color:var(--muted);margin-top:5px">Nur Buchstaben, Zahlen und Punkte. Damit ODER mit E-Mail anmelden.</div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:5px">Deine echte E-Mail. Damit meldest du dich an.</div>
       </div>
       <div class="form-group">
         <label class="form-label">Passwort (min. 8 Zeichen)</label>
         <input class="form-input" id="reg-pw" type="password" placeholder="••••••••" autocomplete="new-password">
       </div>
       <!-- Empfehlungscode (optional) - aus dem Empfehlungslink vorausgefuellt -->
-      <div class="form-group">
+      <button type="button" id="reg-empf-link" onclick="this.style.display='none';document.getElementById('reg-empf-wrap').style.display='block';document.getElementById('reg-empfehlung').focus()" style="background:none;border:none;color:var(--accent);font-family:inherit;font-size:0.82rem;font-weight:700;cursor:pointer;padding:4px 0 14px;text-decoration:underline">🎁 Ich habe einen Empfehlungscode</button>
+      <div class="form-group" id="reg-empf-wrap" style="display:none">
         <label class="form-label" for="reg-empfehlung">Empfehlungscode <span style="color:var(--muted);font-weight:400">(optional)</span></label>
         <input class="form-input" id="reg-empfehlung" type="text" autocomplete="off" placeholder="z. B. K7M2QX" autocapitalize="characters" maxlength="12">
         <div style="font-size:0.72rem;color:var(--muted);margin-top:5px">Von einer anderen Fahrschule empfohlen? Dann bekommst du nach deiner ersten Zahlung einen Monat gratis.</div>
@@ -1999,7 +2005,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <div id="heute-termine-widget" style="display:none;margin-bottom:10px"></div>
     <div class="list-top">
       <div style="flex:1;min-width:0">
-        <img src="./icon-192.png?v=3" alt="ADK" style="height:48px;width:48px;border-radius:50%;display:block" onerror="this.style.display='none'">
+        <img src="./icon-192.png?v=4" alt="FahrSync" style="height:48px;width:48px;border-radius:50%;display:block" onerror="this.style.display='none'">
         <div id="user-greeting" style="font-size:0.72rem;color:var(--muted);margin-top:2px"></div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -2487,10 +2493,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <div style="font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:12px">🏫 Fahrschule</div>
       <div id="settings-fscode-body"></div>
     </div>
-
-    <div style="height:1px;background:var(--border);margin:0 0 16px"></div>
-    <div style="font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:12px">🏁 Prüforganisation</div>
-    <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin-bottom:12px">
+    <!-- Gruppen zum Aufklappen statt einer langen Liste. Alle Knoepfe und
+         Felder sind unveraendert (gleiche IDs), nur einsortiert. -->
+    <details class="einst-gruppe" open>
+      <summary>💳 Konto &amp; Abo</summary>
+      <div class="einst-inhalt">
+        <button class="btn-sheet-cancel" id="btn-empfehlung-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openEmpfehlung()">🎁 Weiterempfehlen &amp; Gratismonate</button>
+        <button class="btn-sheet-cancel" id="btn-abo-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');aboVerwaltenOeffnen()">💳 Abo verwalten &amp; kündigen</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openMeineRechnungen()" style="background:var(--surface2);margin-bottom:8px">🧾 Meine Rechnungen</button>
+        <button class="btn-sheet-cancel" id="btn-invite-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openInviteModal()">👥 Fahrlehrer einladen</button>
+      </div>
+    </details>
+    <details class="einst-gruppe">
+      <summary>🧰 Werkzeuge</summary>
+      <div class="einst-inhalt">
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openDashboard()" style="background:var(--surface2);margin-bottom:8px">📊 Übersicht / Statistik</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openVerkehrszeichen()" style="background:var(--surface2);margin-bottom:8px">🚦 Verkehrszeichen</button>
+        <button class="btn-sheet-cancel" onclick="aktivierePushADK()" id="btn-push-adk" style="background:var(--surface2);margin-bottom:4px">🔔 Benachrichtigungen aktivieren</button>
+        <div style="font-size:0.68rem;color:var(--muted);padding:0 4px 12px;line-height:1.4">📱 iPhone: Safari → „Teilen" → „Zum Home-Bildschirm" → App von dort öffnen, erst dann aktivieren möglich.</div>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openHelp()" style="background:var(--surface2);margin-bottom:8px">❓ Hilfe & Funktionsübersicht</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');startTutorial()" style="background:var(--surface2);margin-bottom:8px">🎓 Tutorial nochmal anzeigen</button>
+      </div>
+    </details>
+    <details class="einst-gruppe">
+      <summary>🎨 Darstellung</summary>
+      <div class="einst-inhalt">
+        <div style="font-size:0.7rem;color:var(--muted);line-height:1.45;margin-bottom:12px">Frei kombinierbar und jederzeit umstellbar. Gilt nur für dich – an den Bewertungen ändert sich dabei nichts.</div>
+        <button class="btn-sheet-cancel" onclick="toggleTheme()" id="theme-btn-menu" style="background:var(--surface2);margin-bottom:8px">☀️ Design wechseln (hell/dunkel)</button>
+        <button class="btn-sheet-cancel" onclick="openStilAuswahl()" style="background:var(--surface2);margin-bottom:8px">🎨 Design-Stil wählen</button>
+        <button class="btn-sheet-cancel" onclick="openAdkAnsichtAuswahl()" style="background:var(--surface2);margin-bottom:8px">📋 ADK-Ansicht &middot; klassisch oder neu</button>
+        <button class="btn-sheet-cancel" onclick="openSkalaArtAuswahl()" style="background:var(--surface2);margin-bottom:8px">🔢 Skala-Art</button>
+        <button class="btn-sheet-cancel" onclick="openPunkteStilAuswahl()" style="background:var(--surface2);margin-bottom:8px">⚪ Bewertungsfelder-Oberfläche</button>
+        <button class="btn-sheet-cancel" onclick="openFortschrittAuswahl()" style="background:var(--surface2);margin-bottom:8px">📈 Fortschritt-Anzeige</button>
+        <button class="btn-sheet-cancel" onclick="toggleBetaDashboard()" id="btn-beta-dashboard" style="background:var(--surface2);margin-bottom:8px">🧪 Beta: Neues Dashboard-Design</button>
+      </div>
+    </details>
+    <details class="einst-gruppe">
+      <summary>🏁 Prüforganisation</summary>
+      <div class="einst-inhalt">
+        <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin-bottom:12px">
       Wer die Fahrerlaubnisprüfung abnimmt, hängt am Bundesland. Die Auswahl hier gilt als Vorgabe für <b>neu angelegte</b> Schüler und lässt sich bei jedem Schüler einzeln ändern.
     </div>
     <div class="form-group">
@@ -2509,11 +2550,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <div id="pruef-org-nachtrag" style="margin-bottom:12px"></div>
     <div id="pruef-org-status" style="font-size:0.8rem;min-height:18px;text-align:center;margin-bottom:8px"></div>
     <button class="btn-main" onclick="speicherePruefOrg()" style="margin-bottom:12px">💾 Speichern</button>
-
-    <div style="height:1px;background:var(--border);margin:0 0 16px"></div>
-    <div style="font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:12px">📧 E-Mail-Adresse ändern</div>
-
-    <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin-bottom:12px" id="email-current-display"></div>
+      </div>
+    </details>
+    <details class="einst-gruppe">
+      <summary>🔐 E-Mail &amp; Passwort</summary>
+      <div class="einst-inhalt">
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:8px">📧 E-Mail-Adresse ändern</div>
+        <div style="font-size:0.78rem;color:var(--muted);line-height:1.5;margin-bottom:12px" id="email-current-display"></div>
     <div class="form-group">
       <label class="form-label">Neue E-Mail-Adresse</label>
       <input class="form-input" id="inp-email-neu" type="email" placeholder="neue@email.de" autocapitalize="none" autocomplete="email">
@@ -2525,11 +2568,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <div id="email-error" style="color:var(--danger);font-size:0.8rem;min-height:18px;text-align:center;margin-bottom:8px"></div>
     <div id="email-success" style="color:var(--accent2);font-size:0.8rem;min-height:18px;text-align:center;margin-bottom:8px;line-height:1.5"></div>
     <button class="btn-main" onclick="changeEmail()" style="margin-bottom:12px">E-Mail ändern ✓</button>
-
-    <div style="height:1px;background:var(--border);margin:0 0 16px"></div>
-    <div style="font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:12px">🔒 Passwort ändern</div>
-
-    <div class="form-group">
+        <div style="height:1px;background:var(--border);margin:6px 0 14px"></div>
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:8px">🔒 Passwort ändern</div>
+        <div class="form-group">
       <label class="form-label">Aktuelles Passwort</label>
       <input class="form-input" id="inp-pw-alt" type="password" placeholder="••••••••" autocomplete="current-password">
     </div>
@@ -2545,37 +2586,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <div id="settings-success" style="color:var(--accent2);font-size:0.8rem;min-height:18px;text-align:center;margin-bottom:8px"></div>
 
     <button class="btn-main" onclick="changePassword()" style="margin-bottom:12px">Passwort ändern ✓</button>
-    <div style="height:1px;background:var(--border);margin:0 0 16px"></div>
-    <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openVerkehrszeichen()" style="background:var(--surface2);margin-bottom:8px">🚦 Verkehrszeichen</button>
-    <button class="btn-sheet-cancel" onclick="toggleTheme()" id="theme-btn-menu" style="background:var(--surface2);margin-bottom:8px">☀️ Design wechseln (hell/dunkel)</button>
-    <button class="btn-sheet-cancel" onclick="starteKomplettsicherung()" style="background:var(--surface2);margin-bottom:8px">💾 Komplettsicherung herunterladen</button>
-    <input type="file" id="sicherung-datei" accept=".json,application/json" style="display:none" onchange="leseSicherung(this.files[0])">
-    <button class="btn-sheet-cancel" onclick="document.getElementById('sicherung-datei').click()" style="background:var(--surface2);margin-bottom:8px">📂 Sicherung öffnen / prüfen</button>
-    <!-- Darstellung: fuenf voneinander unabhaengige Schalter. Jeder betrifft
-         eine andere Ebene (Gesamtlook, ADK-Layout, Feld-Markierung,
-         Feld-Oberflaeche, Fortschrittsbalken) und laesst sich mit jedem
-         anderen kombinieren. Alles nur Ansicht - keiner aendert Daten. -->
-    <div style="height:1px;background:var(--border);margin:14px 0 12px"></div>
-    <div style="font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:4px">🎨 Darstellung</div>
-    <div style="font-size:0.7rem;color:var(--muted);line-height:1.45;margin-bottom:12px">Frei kombinierbar und jederzeit umstellbar. Gilt nur für dich – an den Bewertungen ändert sich dabei nichts.</div>
-    <button class="btn-sheet-cancel" onclick="openStilAuswahl()" style="background:var(--surface2);margin-bottom:8px">🎨 Design-Stil wählen</button>
-    <button class="btn-sheet-cancel" onclick="openAdkAnsichtAuswahl()" style="background:var(--surface2);margin-bottom:8px">📋 ADK-Ansicht &middot; klassisch oder neu</button>
-    <button class="btn-sheet-cancel" onclick="openSkalaArtAuswahl()" style="background:var(--surface2);margin-bottom:8px">🔢 Skala-Art</button>
-    <button class="btn-sheet-cancel" onclick="openPunkteStilAuswahl()" style="background:var(--surface2);margin-bottom:8px">⚪ Bewertungsfelder-Oberfläche</button>
-    <button class="btn-sheet-cancel" onclick="openFortschrittAuswahl()" style="background:var(--surface2);margin-bottom:8px">📈 Fortschritt-Anzeige</button>
-    <button class="btn-sheet-cancel" onclick="toggleBetaDashboard()" id="btn-beta-dashboard" style="background:var(--surface2);margin-bottom:8px">🧪 Beta: Neues Dashboard-Design</button>
-    <div style="height:1px;background:var(--border);margin:14px 0 12px"></div>
-    <button class="btn-sheet-cancel" onclick="aktivierePushADK()" id="btn-push-adk" style="background:var(--surface2);margin-bottom:4px">🔔 Benachrichtigungen aktivieren</button>
-    <div style="font-size:0.68rem;color:var(--muted);padding:0 4px 12px;line-height:1.4">📱 iPhone: Safari → „Teilen" → „Zum Home-Bildschirm" → App von dort öffnen, erst dann aktivieren möglich.</div>
-    <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openDashboard()" style="background:var(--surface2);margin-bottom:8px">📊 Übersicht / Statistik</button>
-    <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openHelp()" style="background:var(--surface2);margin-bottom:8px">❓ Hilfe & Funktionsübersicht</button>
-    <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');startTutorial()" style="background:var(--surface2);margin-bottom:8px">🎓 Tutorial nochmal anzeigen</button>
-    <button class="btn-sheet-cancel" onclick="exportAlleDaten()" style="background:var(--surface2);margin-bottom:8px">💾 Alle Daten exportieren (Backup)</button>
-    <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openImpressum()" style="background:var(--surface2);margin-bottom:12px">📄 Impressum</button>
-    <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openMeineRechnungen()" style="background:var(--surface2);margin-bottom:8px">🧾 Meine Rechnungen</button>
-    <button class="btn-sheet-cancel" id="btn-empfehlung-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openEmpfehlung()">🎁 Weiterempfehlen &amp; Gratismonate</button>
-    <button class="btn-sheet-cancel" id="btn-invite-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openInviteModal()">👥 Fahrlehrer einladen</button>
-    <button class="btn-sheet-cancel" id="btn-abo-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');aboVerwaltenOeffnen()">💳 Abo verwalten &amp; kündigen</button>
+      </div>
+    </details>
+    <details class="einst-gruppe">
+      <summary>💾 Daten &amp; Sicherung</summary>
+      <div class="einst-inhalt">
+        <button class="btn-sheet-cancel" onclick="starteKomplettsicherung()" style="background:var(--surface2);margin-bottom:8px">💾 Komplettsicherung herunterladen</button>
+        <input type="file" id="sicherung-datei" accept=".json,application/json" style="display:none" onchange="leseSicherung(this.files[0])">
+        <button class="btn-sheet-cancel" onclick="document.getElementById('sicherung-datei').click()" style="background:var(--surface2);margin-bottom:8px">📂 Sicherung öffnen / prüfen</button>
+        <button class="btn-sheet-cancel" onclick="exportAlleDaten()" style="background:var(--surface2);margin-bottom:8px">💾 Alle Daten exportieren (Backup)</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openImpressum()" style="background:var(--surface2);margin-bottom:8px">📄 Impressum</button>
+      </div>
+    </details>
     <!-- DSGVO Art. 17: Recht auf Löschung, vom Nutzer selbst auslösbar -->
     <div style="height:1px;background:var(--border);margin:14px 0 12px"></div>
     <div id="konto-loeschung-laeuft" style="display:none;background:rgba(248,81,73,0.1);border:1px solid var(--danger);border-radius:10px;padding:12px;margin-bottom:8px;font-size:0.78rem;line-height:1.5;color:var(--text)"></div>
@@ -3888,6 +3910,22 @@ function validateUsername(u) {
   return /^[a-zA-Z0-9.\-]{3,30}$/.test(u);
 }
 
+// Benutzername automatisch aus der E-Mail: info@fahrschule-mueller.de ->
+// "info", ist der vergeben "info.482". Erfuellt validateUsername.
+async function freierBenutzername(email) {
+  let basis = String(email || '').split('@')[0].toLowerCase()
+    .replace(/[^a-z0-9.\-]/g, '').replace(/^[.\-]+|[.\-]+$/g, '').slice(0, 22);
+  if (basis.length < 3) basis = 'fahrsync';
+  for (let i = 0; i < 6; i++) {
+    const kandidat = i === 0 ? basis : basis + '.' + (100 + (crypto.getRandomValues(new Uint16Array(1))[0] % 900));
+    try {
+      const s = await getDoc(doc(db, 'usernames', kandidat));
+      if (!s.exists()) return kandidat;
+    } catch (e) { break; }
+  }
+  return basis + '.' + Date.now().toString(36).slice(-6);
+}
+
 // ── FaceID/Schlüsselbund: nach automatischem Ausfüllen direkt anmelden ──
 (function(){
   const wire=()=>{
@@ -4024,14 +4062,16 @@ window.zeigeDatenschutzModal = () => {
 window.doRegister = async () => {
   const name = document.getElementById('reg-name').value.trim();
   const email = (document.getElementById('reg-email')?.value || '').trim().toLowerCase();
-  const username = document.getElementById('reg-username').value.trim();
+  // Benutzername: kein eigenes Feld mehr - angemeldet wird mit der E-Mail.
+  // Fuer die Anmeldung per Benutzername (Bestandskonten) und die Anzeige
+  // wird er aus der E-Mail abgeleitet, siehe freierBenutzername().
+  let username = '';
   const pw = document.getElementById('reg-pw').value;
   const fsCode = (document.getElementById('reg-fscode')?.value || '').trim().toUpperCase();
   const empfCode = (document.getElementById('reg-empfehlung')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const btn = document.getElementById('btn-register');
-  if (!name || !email || !username || !pw) { setAuthError('Bitte alle Felder ausfüllen.'); return; }
+  if (!name || !email || !pw) { setAuthError('Bitte alle Felder ausfüllen.'); return; }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setAuthError('Bitte eine gültige E-Mail-Adresse eingeben.'); return; }
-  if (!validateUsername(username)) { setAuthError('Benutzername: nur Buchstaben, Zahlen, Punkte und Bindestriche (min. 3 Zeichen).'); return; }
   // Art. 32 DSGVO: Diese Konten halten die personenbezogenen Daten aller
   // Fahrschueler. 6 Zeichen waren hier zu wenig - der Rest der App (Admin-
   // Portal, Schuelerverwaltung) verlangt ohnehin schon 8.
@@ -4039,6 +4079,7 @@ window.doRegister = async () => {
   if (!regConsentGegeben) { setAuthError('Bitte stimme der Datenschutzerklärung zu, um fortzufahren.'); return; }
   btn.disabled = true; btn.textContent = '…';
   try {
+    username = await freierBenutzername(email);
     // Benutzername-Eindeutigkeit prüfen (vor Konto-Erstellung)
     const unameLower = username.toLowerCase().trim();
     try {
@@ -4181,7 +4222,7 @@ window.doRegister = async () => {
   } catch(e) {
     btn.disabled = false; btn.textContent = 'Konto erstellen';
     if (e.code === 'auth/email-already-in-use') {
-      setAuthError('Dieser Benutzername ist bereits vergeben. Bitte einen anderen wählen.');
+      setAuthError('Mit dieser E-Mail-Adresse gibt es schon ein Konto. Bitte anmelden oder „Passwort vergessen“ nutzen.');
     } else {
       setAuthError(friendlyError(e.code));
     }
@@ -4239,6 +4280,10 @@ function gemerkterEmpfehlungscode() {
 try {
   const feld = document.getElementById('reg-empfehlung');
   if (feld && !feld.value) feld.value = gemerkterEmpfehlungscode();
+  if (feld && feld.value) {
+    document.getElementById('reg-empf-wrap').style.display = 'block';
+    document.getElementById('reg-empf-link').style.display = 'none';
+  }
 } catch(e) {}
 
 // Bei der Registrierung eingegebenen Code einloesen - beim ersten Mal direkt
@@ -4674,11 +4719,46 @@ async function loadAboStatus(uid) {
       (aboStatus !== 'free' && aboStatus !== 'bestand' && Object.prototype.hasOwnProperty.call(src, 'aboMaxLehrer'))
         ? src.aboMaxLehrer
         : (aboStatus === 'bestand' ? null : 1);
+    window.__kontoSeit = src.createdAt || null;
   } catch(e) { console.error('Abo-Check:', e); }
+  try { testzeitHinweis(); } catch(e) {}
   // werbefrei: SuperAdmin-Geschenkkonten bleiben trotz 'free' ohne Werbebanner
   (aboStatus === 'free' && !aboWerbefrei) ? showBanner() : hideBanner();
   updateAboUI();
 }
+
+// Erinnerung zum Ende der 14 Testtage (nur kostenlose, neue Konten, nur der
+// Inhaber, hoechstens einmal am Tag, wegklickbar). Reine Anzeige - am Konto
+// aendert sich dadurch nichts.
+function testzeitHinweis() {
+  const alt = document.getElementById('testzeit-hinweis');
+  if (alt) alt.remove();
+  if (!ABO_ENABLED || window.__DEMO || !window.__billingOwner) return;
+  if (aboStatus !== 'free' || aboWerbefrei || !window.__kontoSeit) return;
+  const tag = 86400000;
+  const rest = 14 - Math.floor((Date.now() - window.__kontoSeit) / tag);
+  if (rest > 4 || rest < -7) return;          // Tag 10 bis eine Woche danach
+  const heute = heuteLokal();
+  try { if (localStorage.getItem('fs_testzeit_hinweis') === heute) return; } catch(e) {}
+  const text = rest > 1 ? `Deine 14 Testtage enden in <b>${rest} Tagen</b>.`
+    : rest === 1 ? 'Deine 14 Testtage enden <b>morgen</b>.'
+    : rest === 0 ? 'Deine 14 Testtage enden <b>heute</b>.'
+    : 'Deine 14 Testtage sind vorbei.';
+  const el = document.createElement('div');
+  el.id = 'testzeit-hinweis';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:900;max-width:520px;margin:0 auto;background:var(--surface);border:1px solid var(--accent);border-radius:16px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:0.85rem;line-height:1.5;color:var(--text)';
+  el.innerHTML = `<div style="font-weight:800;margin-bottom:2px">⏳ ${text}</div>`
+    + '<div style="color:var(--muted);font-size:0.8rem">Wähle jetzt ein Abo, damit es ohne Unterbrechung weitergeht – monatlich kündbar, deine Daten bleiben wie sie sind.</div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px">'
+    + '<button type="button" class="btn-main" style="flex:1;margin:0;min-height:42px" onclick="testzeitHinweisZu();openUpgradeModal()">Abo ansehen</button>'
+    + '<button type="button" class="btn-sheet-cancel" style="flex:0 0 auto;margin:0;padding:0 16px;min-height:42px" onclick="testzeitHinweisZu()">Später</button></div>';
+  document.body.appendChild(el);
+}
+window.testzeitHinweisZu = () => {
+  try { localStorage.setItem('fs_testzeit_hinweis', heuteLokal()); } catch(e) {}
+  const el = document.getElementById('testzeit-hinweis'); if (el) el.remove();
+};
 
 function positioniereFabUeberBanner() {
   const banner = document.getElementById('ad-banner');
@@ -4941,7 +5021,7 @@ function friendlyError(code) {
     'auth/invalid-email': 'Ungültiger Benutzername.',
     'auth/user-not-found': 'Kein Konto mit diesem Benutzernamen gefunden.',
     'auth/wrong-password': 'Falsches Passwort.',
-    'auth/email-already-in-use': 'Dieser Benutzername ist bereits vergeben.',
+    'auth/email-already-in-use': 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.',
     'auth/weak-password': 'Passwort zu schwach (min. 8 Zeichen).',
     'auth/invalid-credential': 'Benutzername oder Passwort falsch.',
     'auth/too-many-requests': 'Zu viele Versuche. Bitte kurz warten.',
@@ -5395,6 +5475,21 @@ onAuthStateChanged(auth, async (user) => {
         // wortlos eine halb leere Kartei zu sehen (eigene Daten sichtbar, die
         // der Schule nicht) und wüsste nicht, warum.
         const gehoertZuFremderSchule = !!profil.fahrschuleId && profil.fahrschuleId !== user.uid;
+        // Eigenes neues Konto (Inhaber oder eigenstaendiger Fahrlehrer) mit
+        // bestaetigter E-Mail: sofort freischalten statt warten (Server
+        // prueft selbst, functions/freigabe.js). Beitritte zu einer fremden
+        // Fahrschule warten weiter auf deren Freigabe. Klappt es nicht, bleibt
+        // es beim Warte-Bildschirm wie bisher.
+        if (!istSuperadmin && effektiverStatus === 'ausstehend' && !gehoertZuFremderSchule && !window.__DEMO) {
+          try {
+            try { await user.reload(); } catch(e) {}
+            if (auth.currentUser && auth.currentUser.emailVerified) {
+              await auth.currentUser.getIdToken(true);
+              const fr = await httpsCallable(fns, 'kontoLoeschungBeantragen')({ aktion: 'konto-freischalten' });
+              if (fr.data && fr.data.ok) { effektiverStatus = 'aktiv'; profil.status = 'aktiv'; }
+            }
+          } catch(e) { console.warn('Automatische Freischaltung:', e); }
+        }
         if (!istSuperadmin && effektiverStatus === 'ausstehend' && (!profil.nacherstellt || gehoertZuFremderSchule)) {
           document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display=''; });
           document.getElementById('screen-warte').classList.add('active');
@@ -6372,7 +6467,7 @@ function renderStudentCard(s) {
   const _delay = window.__cardAnim ? ('animation-delay:' + Math.min((window.__cardIdx++) * 0.028, 0.45) + 's;') : '';
   return `<div class="student-card${_anim}" onclick="openDetail('${s.id}')" style="${_delay}${(unread||expiryAbgelaufen)?'border-color:rgba(248,81,73,0.4)':''}">
     ${avatarHtml(s, c)}
-    <div style="flex:1;min-width:0"><div class="sc-name">${s.pinned?'📌 ':''}${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}${geburtstagTag(s)} ${bf17Tag}</div><div class="sc-meta">${meta}</div>${notifHTML}</div>
+    <div style="flex:1;min-width:0"><div class="sc-name">${s.pinned?'📌 ':''}${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}${geburtstagTag(s)} ${bf17Tag}</div><div class="sc-meta">${meta}</div>${notifHTML}${(!s.archiviert && !istGeloescht(s)) ? `<button type="button" class="schnell-stunde" onclick="event.stopPropagation();schnellStunde('${s.id}')" aria-label="Fahrstunde eintragen für ${escHtml(s.vorname)}">＋ Fahrstunde</button>` : ''}</div>
     <div class="sc-right">
       <button onclick="event.stopPropagation();togglePin('${s.id}')" title="${s.pinned?'Lösen':'Anpinnen'}" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;opacity:${s.pinned?'1':'0.35'};line-height:1">📌</button>
       <div class="progress-ring-wrap">
@@ -9867,6 +9962,10 @@ function buildPortalSnapshot(s, code, expiresAt) {
     themen:            themenAusPlan(s),
     // Derselbe Ausbildungsstand, den der Fahrlehrer sieht.
     ausbildungsstand:  Math.min(overallProgress(s), 100),
+    // Pruefungsampel fuer den Schueler: Farbe und was noch offen ist
+    // (Pflichtfahrten, Stunden, Theorie). Die internen Hinweise aus den
+    // Protokollen (Maengel, Sterne) bleiben bewusst beim Fahrlehrer.
+    pruefungsampel:    (() => { try { const a = pruefungsAmpel(s); return { farbe: a.farbe, text: a.text, offen: a.offen.slice(0, 8) }; } catch(e) { return null; } })(),
     verkehrszeichen:   buildPortalVerkehrszeichen(s),
     schaltstunden:     s.schaltstunden || 0,
     zielSchaltstunden: s.zielSchaltstunden || 10,
@@ -10555,6 +10654,19 @@ window.openProtokollModal = () => {
   renderProtokollScreen();
 };
 
+// Schnell-Eintrag aus der Schuelerliste: Akte, Protokoll und das Fenster
+// "Neuer Eintrag" mit dem heutigen Tag in einem Schritt oeffnen - statt drei
+// Klicks. Danach ist alles wie beim normalen Weg (Zurueck fuehrt zur Akte).
+window.schnellStunde = (id) => {
+  try {
+    openDetail(id);
+    openProtokollModal();
+    openNeuerEintrag();
+    const h = new Date();
+    protoWaehlDatum(`${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`);
+  } catch (e) { console.warn('schnellStunde:', e); }
+};
+
 window.closeProtokoll = () => {
   document.getElementById('screen-protokoll').classList.remove('active');
   document.getElementById('screen-detail').classList.add('active');
@@ -10901,7 +11013,7 @@ window.openImpressum = async () => {
 
   const logoHTML = fsLogo
     ? `<img alt="Logo der Fahrschule" src="${escHtml(fsLogo)}" style="width:72px;height:72px;border-radius:18px;object-fit:contain;border:1px solid var(--border)" onerror="this.style.display='none'">`
-    : `<img alt="ADK Logo" src="./icon-192.png?v=3" style="width:72px;height:72px;border-radius:18px" onerror="this.style.display='none'">`;
+    : `<img alt="FahrSync" src="./icon-192.png?v=4" style="width:72px;height:72px;border-radius:18px" onerror="this.style.display='none'">`;
 
   body.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0 8px">
@@ -11334,7 +11446,7 @@ window.exportPDF = () => {
 
   <div class="header-box">
     <div style="display:flex;align-items:center;gap:14px">
-      <img src="./icon-192.png?v=3" alt="ADK" style="width:56px;height:56px;border-radius:50%;flex-shrink:0" onerror="this.style.display='none'">
+      <img src="./icon-192.png?v=4" alt="FahrSync" style="width:56px;height:56px;border-radius:50%;flex-shrink:0" onerror="this.style.display='none'">
       <div>
         <div style="font-size:10px;color:#f0b429;text-transform:uppercase;letter-spacing:1px">Ausbildungsnachweis</div>
         <div style="font-size:18px;font-weight:bold;margin:4px 0">${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}</div>

@@ -287,6 +287,7 @@ const { kuendigungVormerken, kuendigungAufheben, abgelaufeneAbosBeenden,
         KUENDIGUNG_ENTFERNEN } = require('./abo');
 // Empfehlungsprogramm (Fahrschulen werben Fahrschulen) - functions/empfehlung.js.
 const empfehlung = require('./empfehlung');
+const { kontoSelbstFreischalten } = require('./freigabe');
 
 // Wie ein Gratismonat beim Zahlungsdienstleister ankommt (Begruendung in
 // functions/empfehlung.js). Als Objekt, damit die Tests Attrappen nutzen.
@@ -1295,6 +1296,14 @@ exports.kontoLoeschungBeantragen = onCall(
     // Empfehlungsprogramm - aus demselben Grund ueber diese Function.
     if (aktion === 'empfehlung-stand' || aktion === 'empfehlung-einloesen') {
       return empfehlungImKonto(request);
+    }
+    // Neues eigenes Konto nach bestaetigter E-Mail freischalten
+    // (functions/freigabe.js) - ebenfalls ueber diese Function.
+    if (aktion === 'konto-freischalten') {
+      if (!request.auth) throw new HttpsError('unauthenticated', 'Bitte anmelden.');
+      const r = await kontoSelbstFreischalten(getFirestore(), request.auth.uid, request.auth.token);
+      if (r.geaendert) console.log('Konto automatisch freigeschaltet:', request.auth.uid);
+      return r;
     }
     // Eine unbekannte Aktion darf NIE als Loeschantrag durchgehen.
     if (aktion !== undefined && aktion !== null && aktion !== 'konto-loeschen') {
