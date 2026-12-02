@@ -11345,12 +11345,10 @@ window.exportiereDatenPDF = async () => {
       Diese Auskunft enthält alle zur Person gespeicherten Daten gemäß Art. 15 DSGVO.
       Bei Fragen wenden Sie sich an den verantwortlichen Fahrlehrer / die Fahrschule.
     </div>
-    <script>window.onload=()=>window.print()<\/script>
     </body></html>`;
 
-  const w = window.open('', '_blank', 'noopener');
-  if (w) { w.document.write(html); w.document.close(); }
   document.getElementById('datenexport-modal').classList.remove('open');
+  zeigeDruckansicht(html, 'Datenauskunft');
   toast('✓ PDF-Auskunft geöffnet');
 };
 
@@ -11548,15 +11546,38 @@ window.exportPDF = () => {
 </body>
 </html>`;
 
-  // PDF öffnen in neuem Tab → Browser-Druckdialog
-  const win = window.open('', '_blank', 'noopener');
-  if (!win) { toast('⚠️ Popup blockiert – bitte erlauben'); return; }
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(() => win.print(), 500);
-  toast('📋 PDF wird geöffnet…');
+  zeigeDruckansicht(html, 'Ausbildungsnachweis');
 };
+
+// ── Druckansicht IN der App ─────────────────────────────────────────
+// Vorher: window.open('', '_blank', 'noopener') + document.write. Mit
+// 'noopener' liefert window.open aber IMMER null - der Nachweis kam nie an
+// (leerer Tab bzw. "Popup blockiert"). Ausserdem oeffnet die iPhone-App vom
+// Startbildschirm neue Fenster ohnehin unzuverlaessig. Jetzt erscheint das
+// Dokument in einer Vollbild-Ansicht innerhalb der App; "Drucken / PDF"
+// oeffnet den Druckdialog (dort auch "Als PDF sichern" bzw. teilen).
+function zeigeDruckansicht(html, titel) {
+  const alt = document.getElementById('druckansicht');
+  if (alt) alt.remove();
+  const box = document.createElement('div');
+  box.id = 'druckansicht';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', titel);
+  box.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#e9ecef;display:flex;flex-direction:column';
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:var(--surface);border-bottom:1px solid var(--border)">'
+    + '<div style="flex:1;min-width:0;font-weight:800;font-size:0.95rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(titel) + '</div>'
+    + '<button type="button" class="btn-main" id="druckansicht-drucken" aria-label="Drucken oder als PDF sichern" style="width:auto;margin:0;padding:0 14px;min-height:40px;font-size:0.85rem;white-space:nowrap">🖨️ PDF</button>'
+    + '<button type="button" class="btn-sheet-cancel" id="druckansicht-zu" aria-label="Schließen" style="width:auto;margin:0;padding:0 14px;min-height:40px">✕</button></div>'
+    + '<iframe id="druckansicht-rahmen" title="' + escHtml(titel) + '" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+  document.body.appendChild(box);
+  const rahmen = box.querySelector('#druckansicht-rahmen');
+  rahmen.srcdoc = html;
+  box.querySelector('#druckansicht-zu').onclick = () => box.remove();
+  box.querySelector('#druckansicht-drucken').onclick = () => {
+    try { rahmen.contentWindow.focus(); rahmen.contentWindow.print(); }
+    catch (e) { console.warn('Drucken:', e); window.print(); }
+  };
+}
 
 // ─────────────────────────────────────────
 // 💬 CHAT – Fahrlehrer ↔ Schüler
