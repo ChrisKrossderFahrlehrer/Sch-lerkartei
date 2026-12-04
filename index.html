@@ -54,12 +54,12 @@
 <link rel="preconnect" href="https://www.gstatic.com">
 <link rel="manifest" href="./manifest.json">
 <!-- iOS: quadratisches Icon, iOS rundet selbst -->
-<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=4">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5">
 <!-- Browser-Favicon (rund) -->
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=4">
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=4">
-<link rel="shortcut icon" href="./icon-192.png?v=4">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=5">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=5">
+<link rel="shortcut icon" href="./icon-192.png?v=5">
 <title>FahrSync – Digitale Kartei für Fahrlehrer</title>
 <!-- Schriften lokal statt von Google (DSGVO, siehe werkzeug/schriften-holen.py) -->
 <link href="./schriften/schriften.css" rel="stylesheet">
@@ -656,6 +656,10 @@ body.light .student-card { box-shadow:0 3px 0 rgba(16,24,40,0.12), 0 7px 16px rg
 .badge-amber { background:rgba(240,180,41,0.15); color:var(--accent); }
 .badge-blue  { background:rgba(88,166,255,0.15); color:var(--blue); }
 .badge-gray  { background:var(--surface2); color:var(--muted); }
+/* Logo je nach Design: helle Schrift auf dunkel, dunkle Schrift auf hell */
+.marke-auf-hell { display:none; }
+body.light .marke-auf-dunkel { display:none !important; }
+body.light .marke-auf-hell { display:block; }
 /* Einstellungen: aufklappbare Gruppen */
 .schnell-stunde { margin-top:6px; background:rgba(240,180,41,0.12); color:var(--accent); border:1px solid rgba(240,180,41,0.45); border-radius:999px; padding:4px 11px; min-height:28px; font-size:0.72rem; font-weight:800; font-family:inherit; cursor:pointer; }
 .schnell-stunde:active { transform:scale(0.97); }
@@ -1646,7 +1650,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
      ungewolltes Ausloggen, obwohl keines stattfindet. Wird direkt in
      onAuthStateChanged entfernt, sobald die erste echte Antwort da ist. -->
 <div id="auth-resolving-overlay" style="position:fixed;inset:0;z-index:9999;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
-  <img class="lade-logo" src="./icon-192.png?v=4" alt="FahrSync" style="width:64px;height:64px;object-fit:contain;border-radius:16px">
+  <img class="lade-logo" src="./icon-192.png?v=5" alt="FahrSync" style="width:64px;height:64px;object-fit:contain;border-radius:16px">
   <div class="lade-name" style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;color:var(--accent);opacity:0.85">FahrSync</div>
   <div class="lade-balken" aria-hidden="true"><span></span></div>
   <div id="auth-hilfe" style="display:none;max-width:320px;text-align:center;padding:0 20px;font-size:0.82rem;line-height:1.5;color:var(--muted)">
@@ -1765,7 +1769,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
   </div>
   
       <div style="text-align:center;margin:4px 0 18px">
-        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.6rem;color:var(--accent);letter-spacing:0.02em;margin-bottom:2px">FahrSync</div>
+        <div style="display:flex;justify-content:center;margin-bottom:6px">
+          <!-- Logo FahrSync: helle Schrift fuer das dunkle Design, dunkle fuer das helle -->
+          <img class="marke-auf-dunkel" src="./logo/fahrsync-wortmarke.png" alt="FahrSync – Dein Weg. Deine Ausbildung. Dein Ziel." style="width:min(300px,82%);height:auto;display:block;margin:10px 0 8px" onerror="this.style.display='none'">
+          <img class="marke-auf-hell" src="./logo/fahrsync-wortmarke-dunkel.png" alt="FahrSync – Dein Weg. Deine Ausbildung. Dein Ziel." style="width:min(300px,82%);height:auto;margin:10px 0 8px" onerror="this.style.display='none'">
+        </div>
         <h1 style="font-size:1.05rem;font-weight:600;line-height:1.3;margin:0 0 10px;color:var(--text)">Die digitale Kartei für Fahrlehrer</h1>
         <p style="color:var(--muted);font-size:.83rem;line-height:1.55;margin:0">FahrSync ist eine webbasierte Verwaltungssoftware für Fahrschulen und Fahrlehrer: Ausbildungsnachweis, Fahrstunden-Protokoll mit Unterschrift, Lernfortschritt jedes Schülers sowie optional ein Termin-Kalender mit Online-Buchung.</p>
         <p style="color:var(--muted);font-size:.72rem;margin:6px 0 0">🇩🇪 Hosting in Frankfurt · DSGVO-konform · SSL-verschlüsselt</p>
@@ -1795,9 +1803,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       </div>
 
   <div class="login-box">
-    <div style="display:flex;justify-content:center;margin-bottom:6px">
-      <img src="./icon-512.png?v=4" alt="FahrSync" style="height:130px;width:130px;border-radius:50%;display:block" onerror="this.style.display='none'">
-    </div>
+    
     <div class="tabs">
       <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Anmelden</button>
       <button class="tab-btn" id="tab-register" onclick="switchTab('register')">Registrieren</button>
@@ -2005,7 +2011,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <div id="heute-termine-widget" style="display:none;margin-bottom:10px"></div>
     <div class="list-top">
       <div style="flex:1;min-width:0">
-        <img src="./icon-192.png?v=4" alt="FahrSync" style="height:48px;width:48px;border-radius:50%;display:block" onerror="this.style.display='none'">
+        <img src="./icon-192.png?v=5" alt="FahrSync" style="height:48px;width:48px;border-radius:50%;display:block" onerror="this.style.display='none'">
         <div id="user-greeting" style="font-size:0.72rem;color:var(--muted);margin-top:2px"></div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -11353,7 +11359,7 @@ window.openImpressum = async () => {
 
   const logoHTML = fsLogo
     ? `<img alt="Logo der Fahrschule" src="${escHtml(fsLogo)}" style="width:72px;height:72px;border-radius:18px;object-fit:contain;border:1px solid var(--border)" onerror="this.style.display='none'">`
-    : `<img alt="FahrSync" src="./icon-192.png?v=4" style="width:72px;height:72px;border-radius:18px" onerror="this.style.display='none'">`;
+    : `<img alt="FahrSync" src="./icon-192.png?v=5" style="width:72px;height:72px;border-radius:18px" onerror="this.style.display='none'">`;
 
   body.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0 8px">
@@ -11784,7 +11790,7 @@ window.exportPDF = () => {
 
   <div class="header-box">
     <div style="display:flex;align-items:center;gap:14px">
-      <img src="./icon-192.png?v=4" alt="FahrSync" style="width:56px;height:56px;border-radius:50%;flex-shrink:0" onerror="this.style.display='none'">
+      <img src="./icon-192.png?v=5" alt="FahrSync" style="width:56px;height:56px;border-radius:50%;flex-shrink:0" onerror="this.style.display='none'">
       <div>
         <div style="font-size:10px;color:#f0b429;text-transform:uppercase;letter-spacing:1px">Ausbildungsnachweis</div>
         <div style="font-size:18px;font-weight:bold;margin:4px 0">${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}</div>
