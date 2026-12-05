@@ -22,7 +22,7 @@
     --kante: #2d333c;
     --weiss: #eef1f4;
     --grau: #9ba4ae;
-    --gelb: #f0b429;
+    --gelb: #7fae2e; /* Markenfarbe Gruen (Name bleibt, damit nichts bricht) */
     --schildblau: #0f5ea8;
   }
   * { box-sizing: border-box; }
@@ -62,9 +62,9 @@
   .knoepfe { display: flex; flex-wrap: wrap; gap: 12px; }
   .knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 12px; font-weight: 800; font-size: 1rem; text-decoration: none; }
   .knopf.haupt { background: var(--gelb); color: #16191e; }
-  .knopf.haupt:hover { background: #f7c440; }
+  .knopf.haupt:hover { background: #8fc23a; }
   /* Empfehlungslink (?ref=CODE): Hinweis ueber den Knoepfen */
-  .empfohlen { display: none; margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: rgba(240,180,41,0.12); border: 1px solid rgba(240,180,41,0.45); font-size: 0.95rem; line-height: 1.5; }
+  .empfohlen { display: none; margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: rgba(127,174,46,0.12); border: 1px solid rgba(127,174,46,0.45); font-size: 0.95rem; line-height: 1.5; }
   .empfohlen b { color: var(--gelb); }
   .knopf.neben { border: 1.5px solid var(--kante); color: var(--weiss); }
   .knopf.neben:hover { border-color: var(--grau); }
@@ -257,11 +257,11 @@
           <div>
             <span class="schild" aria-hidden="true">5</span>
             <h3>Prüfungsreif – mit Nachweis</h3>
-            <p>Den Ausbildungsnachweis als PDF erzeugen, ausdrucken oder weitergeben. Nach der
-              bestandenen Prüfung wandert der Schüler ins Archiv.</p>
+            <p>Den amtlichen Ausbildungsnachweis nach Anlage 3 DV-FahrlG mit einem Tipp erzeugen,
+              ausdrucken oder als PDF weitergeben. Nach der bestandenen Prüfung wandert der Schüler ins Archiv.</p>
           </div>
           <div class="blatt"><img src="./start-bilder/pdf.jpg" width="1588" height="2246" loading="lazy"
-               alt="Ausbildungsnachweis als PDF mit Fahrstunden, Pflichtfahrten und Ausbildungsdiagrammkarte"></div>
+               alt="Amtlicher Ausbildungsnachweis nach Anlage 3 mit Theorie, Fahrstunden und Pflichtfahrten"></div>
         </li>
       </ol>
     </section>
