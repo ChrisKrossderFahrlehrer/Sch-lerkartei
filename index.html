@@ -36,7 +36,7 @@
 <meta name="copyright" content="© 2026 ChrisKross der Fahrlehrer – Alle Rechte vorbehalten">
 <meta name="rights" content="Urheberrechtlich geschützt. Vervielfältigung und Nachbau verboten (§ 69a ff. UrhG).">
 <meta name="robots" content="noarchive">
-<meta name="theme-color" content="#f0b429">
+<meta name="theme-color" content="#0b0f15">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -71,7 +71,12 @@
   --border: #30363d;
   --text: #e6edf3;
   --muted: #8b949e;   /* vorher #7d8590: nur 4,2:1 auf Flächen, WCAG AA verlangt 4,5:1 */
-  --accent: #f0b429;
+  /* Markenfarbe FahrSync (Gruen aus dem Logo). Vorher Gelb #f0b429. */
+  --accent: #7fae2e;
+  --accent-rgb: 127,174,46;
+  /* Gelb nur noch dort, wo es etwas BEDEUTET: Ampel "Fast bereit",
+     Warnungen, Ablauf-Hinweise. */
+  --warn: #f0b429;
   --accent2: #3fb950;
   --danger: #f85149;
   --blue: #58a6ff;
@@ -91,7 +96,9 @@ body.light {
   --border: #d0d7de;
   --text: #1a1f27;
   --muted: #5b6472;   /* vorher #6b7280: 4,2:1 auf surface2 */
-  --accent: #d4920a;
+  --accent: #557f17;
+  --accent-rgb: 85,127,23;
+  --warn: #b7791f;
   --accent2: #2d8a3e;
   --danger: #c0392b;
   --blue: #2563eb;
@@ -109,6 +116,7 @@ body.light {
    Grund, warum sich der alte Stand nie konsequent genug anfuehlte. */
 .style-strasse {
   --accent: #ffc700;
+  --accent-rgb: 255,199,0;
   --accent2: #1f7a34;
   --danger: #d1002b;
   --blue: #0043ce;
@@ -142,6 +150,7 @@ body.light {
   --surface2: #1f1832;
   --border: #322a4a;
   --accent: #b57cff;
+  --accent-rgb: 181,124,255;
   --accent2: #3fd9a0;
   --blue: #7ea8ff;
   --radius: 26px;
@@ -276,9 +285,9 @@ body.style-glas.light #auth-resolving-overlay { background: #eef1f7 !important; 
 @keyframes ladeLogoAuf { from { opacity: 0; filter: brightness(0.35); transform: scale(0.94); } to { opacity: 1; filter: brightness(1); transform: scale(1); } }
 @keyframes ladeNameAuf { from { opacity: 0; } to { opacity: 0.85; } }
 #auth-resolving-overlay .lade-balken { width: 120px; height: 3px; border-radius: 3px; overflow: hidden;
-  background: rgba(240,180,41,0.18); margin-top: 4px; animation: ladeNameAuf 0.6s ease-out 0.5s both; }
+  background: rgba(var(--accent-rgb),0.18); margin-top: 4px; animation: ladeNameAuf 0.6s ease-out 0.5s both; }
 #auth-resolving-overlay .lade-balken span { display: block; width: 40%; height: 100%; border-radius: 3px;
-  background: #f0b429; animation: ladeBalken 1.2s ease-in-out infinite; }
+  background: #7fae2e; animation: ladeBalken 1.2s ease-in-out infinite; }
 @keyframes ladeBalken { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) {
   #auth-resolving-overlay .lade-logo, #auth-resolving-overlay .lade-name { animation: none; }
@@ -288,7 +297,7 @@ body.style-glas.light #auth-resolving-overlay { background: #eef1f7 !important; 
 body:has(#auth-resolving-overlay) #screen-login { visibility: hidden; }
 body.style-glas {
   background:
-    radial-gradient(60% 42% at 12% 8%, rgba(240,180,41,0.38), transparent 62%),
+    radial-gradient(60% 42% at 12% 8%, rgba(var(--accent-rgb),0.38), transparent 62%),
     radial-gradient(55% 40% at 92% 30%, rgba(88,166,255,0.32), transparent 62%),
     radial-gradient(65% 48% at 35% 96%, rgba(163,113,247,0.30), transparent 62%),
     #06080c;
@@ -307,7 +316,7 @@ body.style-glas {
 }
 body.style-glas.light {
   background:
-    radial-gradient(60% 42% at 12% 8%, rgba(240,180,41,0.45), transparent 62%),
+    radial-gradient(60% 42% at 12% 8%, rgba(var(--accent-rgb),0.45), transparent 62%),
     radial-gradient(55% 40% at 92% 30%, rgba(88,166,255,0.40), transparent 62%),
     radial-gradient(65% 48% at 35% 96%, rgba(163,113,247,0.32), transparent 62%),
     #eef1f7;
@@ -372,7 +381,7 @@ input, textarea, select { font-size: max(16px, 0.88rem); }
 /* Smooth scrolling */
 .detail-scroll, #chat-messages, .scroll-body { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
 /* Bessere Fokus-Styles */
-.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,180,41,0.15); }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.15); }
 /* Aktive Elemente Feedback */
 .list-item:active, .klasse-choice-btn:active, .scope-btn:active { opacity: 0.75; transition: opacity 0.1s; }
 /* Chat Input */
@@ -535,13 +544,13 @@ input, textarea, select { font-size: max(16px, 0.88rem); }
 select.form-input { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237d8590' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; cursor:pointer; }
 
 .btn-main {
-  width:100%; background:linear-gradient(180deg, #ffd454, var(--accent)); color:#0d1117; border:none;
+  width:100%; background:linear-gradient(180deg, #a3d150, var(--accent)); color:#0d1117; border:none;
   padding:14px; border-radius:12px; font-family:'Manrope',sans-serif;
   font-weight:700; font-size:0.95rem; cursor:pointer; margin-top:6px;
-  box-shadow:0 5px 0 #b87f1c, 0 8px 16px rgba(240,180,41,0.4), inset 0 1px 1px rgba(255,255,255,0.6);
+  box-shadow:0 5px 0 #4f7317, 0 8px 16px rgba(var(--accent-rgb),0.4), inset 0 1px 1px rgba(255,255,255,0.6);
   transition:transform 0.12s var(--ease-out), box-shadow 0.15s, opacity 0.15s;
 }
-.btn-main:active { transform:translateY(4px); box-shadow:0 1px 0 #b87f1c, 0 2px 6px rgba(240,180,41,0.35), inset 0 1px 1px rgba(255,255,255,0.5); }
+.btn-main:active { transform:translateY(4px); box-shadow:0 1px 0 #4f7317, 0 2px 6px rgba(var(--accent-rgb),0.35), inset 0 1px 1px rgba(255,255,255,0.5); }
 .btn-main:disabled { opacity:0.5; cursor:not-allowed; box-shadow:none; transform:none; }
 
 .error-msg { color:var(--danger); font-size:0.8rem; margin-top:10px; text-align:center; min-height:18px; }
@@ -576,15 +585,15 @@ select.form-input { appearance:none; background-image:url("data:image/svg+xml,%3
 .fab {
   position:fixed; bottom:calc(var(--safe-bottom) + 24px); right:22px;
   width:60px; height:60px; border-radius:50%;
-  background:linear-gradient(135deg, #ffd454, var(--accent)); color:#0d1117; border:none;
+  background:linear-gradient(135deg, #a3d150, var(--accent)); color:#0d1117; border:none;
   font-size:1.9rem; font-weight:300; cursor:pointer;
-  box-shadow:0 6px 22px rgba(240,180,41,0.44), inset 0 1px 2px rgba(255,255,255,0.5);
+  box-shadow:0 6px 22px rgba(var(--accent-rgb),0.44), inset 0 1px 2px rgba(255,255,255,0.5);
   display:flex; align-items:center; justify-content:center;
   z-index:100; transition:transform 0.18s var(--ease-out), box-shadow 0.18s;
   line-height:1;
 }
-.fab:active { transform:scale(0.92); box-shadow:0 2px 10px rgba(240,180,41,0.32); }
-@media (hover:hover) { .fab:hover { transform:translateY(-3px) scale(1.05); box-shadow:0 12px 30px rgba(240,180,41,0.48); } }
+.fab:active { transform:scale(0.92); box-shadow:0 2px 10px rgba(var(--accent-rgb),0.32); }
+@media (hover:hover) { .fab:hover { transform:translateY(-3px) scale(1.05); box-shadow:0 12px 30px rgba(var(--accent-rgb),0.48); } }
 
 /* ── LIST SCREEN ── */
 .list-header {
@@ -602,7 +611,7 @@ select.form-input { appearance:none; background-image:url("data:image/svg+xml,%3
   box-shadow:inset 0 1px 3px rgba(0,0,0,0.22);
   transition:border-color 0.18s, box-shadow 0.18s;
 }
-.search-input:focus { border-color:var(--accent); box-shadow:inset 0 1px 3px rgba(0,0,0,0.22), 0 0 0 3px rgba(240,180,41,0.16); }
+.search-input:focus { border-color:var(--accent); box-shadow:inset 0 1px 3px rgba(0,0,0,0.22), 0 0 0 3px rgba(var(--accent-rgb),0.16); }
 .search-input::placeholder { color:var(--muted); }
 .search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
 
@@ -653,7 +662,7 @@ body.light .student-card { box-shadow:0 3px 0 rgba(16,24,40,0.12), 0 7px 16px rg
 
 .badge { font-size:0.62rem; padding:2px 7px; border-radius:20px; font-weight:600; white-space:nowrap; }
 .badge-green { background:rgba(63,185,80,0.15); color:var(--accent2); }
-.badge-amber { background:rgba(240,180,41,0.15); color:var(--accent); }
+.badge-amber { background:rgba(240,180,41,0.15); color:var(--warn); }
 .badge-blue  { background:rgba(88,166,255,0.15); color:var(--blue); }
 .badge-gray  { background:var(--surface2); color:var(--muted); }
 /* Logo je nach Design: helle Schrift auf dunkel, dunkle Schrift auf hell */
@@ -661,7 +670,7 @@ body.light .student-card { box-shadow:0 3px 0 rgba(16,24,40,0.12), 0 7px 16px rg
 body.light .marke-auf-dunkel { display:none !important; }
 body.light .marke-auf-hell { display:block; }
 /* Einstellungen: aufklappbare Gruppen */
-.schnell-stunde { margin-top:6px; background:rgba(240,180,41,0.12); color:var(--accent); border:1px solid rgba(240,180,41,0.45); border-radius:999px; padding:4px 11px; min-height:28px; font-size:0.72rem; font-weight:800; font-family:inherit; cursor:pointer; }
+.schnell-stunde { margin-top:6px; background:rgba(var(--accent-rgb),0.12); color:var(--accent); border:1px solid rgba(var(--accent-rgb),0.45); border-radius:999px; padding:4px 11px; min-height:28px; font-size:0.72rem; font-weight:800; font-family:inherit; cursor:pointer; }
 .schnell-stunde:active { transform:scale(0.97); }
 .einst-gruppe { border:1px solid var(--border); border-radius:14px; margin:0 0 10px; background:var(--surface); overflow:hidden; }
 .einst-gruppe > summary { list-style:none; cursor:pointer; padding:14px 16px; font-weight:800; font-size:0.92rem; display:flex; align-items:center; justify-content:space-between; min-height:48px; -webkit-tap-highlight-color:transparent; }
@@ -673,7 +682,7 @@ body.light .marke-auf-hell { display:block; }
 /* Pruefungsampel in der Schuelerliste - antippbar, daher als Knopf */
 .ampel-pill { border:1px solid transparent; cursor:pointer; font-family:inherit; line-height:1.3; min-height:24px; }
 .ampel-gruen { background:rgba(63,185,80,0.16); color:var(--accent2); border-color:rgba(63,185,80,0.45); }
-.ampel-gelb  { background:rgba(240,180,41,0.16); color:var(--accent); border-color:rgba(240,180,41,0.5); }
+.ampel-gelb  { background:rgba(240,180,41,0.16); color:var(--warn); border-color:rgba(240,180,41,0.5); }
 .ampel-rot   { background:rgba(248,81,73,0.12); color:var(--danger); border-color:rgba(248,81,73,0.4); }
 
 /* ══ BETA-DASHBOARD: sichtbar andere Gestaltung ══════════════════
@@ -742,6 +751,7 @@ body.beta-dash .badge { font-size: 0.66rem; padding: 3px 9px; }
   --surface2: #23252d;
   --border: #23252d;
   --accent: #d8b88a;
+  --accent-rgb: 216,184,138;
   --accent2: #7fae94;
   --radius: 20px;
 }
@@ -801,6 +811,7 @@ body.beta-dash .badge { font-size: 0.66rem; padding: 3px 9px; }
   --text: #ece9e4;
   --muted: #8b8b92;
   --accent: #e3b04b;
+  --accent-rgb: 227,176,75;
   --accent2: #7fa88c;
   --blue: #92a9d4;
   --danger: #e0685c;
@@ -817,6 +828,7 @@ body.beta-dash .badge { font-size: 0.66rem; padding: 3px 9px; }
   --text: #17171a;
   --muted: #6d6960;
   --accent: #8a5f12;
+  --accent-rgb: 138,95,18;
   --accent2: #3d6a49;
   --blue: #2f4f8f;
   --danger: #a5382a;
@@ -1032,7 +1044,7 @@ body:not([class*="style-"]) .abc-header { font-family:'Manrope',sans-serif; text
 .adk-seg:active::before { transform:scaleY(1.4); }
 /* Selbst angelegte Themen bleiben wie bisher leicht goldig hinterlegt,
    damit sie von den ADK-Standardthemen unterscheidbar sind. */
-.adk-zeile.eigen { background:rgba(240,180,41,0.05); }
+.adk-zeile.eigen { background:rgba(var(--accent-rgb),0.05); }
 
 /* ── ADK-ANSICHT "KLASSISCH": RASTERKARTE ────────────────────────────
    Zweite, gleichberechtigte Ansicht derselben Daten - naeher an der
@@ -1313,14 +1325,14 @@ body.light .punkte-neon .adk-seg.erreicht::before {
   box-shadow:0 5px 0 rgba(0,0,0,0.5), 0 8px 14px rgba(0,0,0,0.32), inset 0 1px 1px rgba(255,255,255,0.14), inset 0 -2px 3px rgba(0,0,0,0.25);
 }
 .scope-btn:active { transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,0.5), 0 2px 5px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.1); }
-.scope-btn.active { background:rgba(240,180,41,0.15); border-color:var(--accent); color:var(--accent); }
+.scope-btn.active { background:rgba(var(--accent-rgb),0.15); border-color:var(--accent); color:var(--accent); }
 .klasse-choice-btn {
   width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid var(--border);
   background:var(--surface2); color:var(--text); font-family:'Manrope',sans-serif;
   font-size:0.88rem; font-weight:600; cursor:pointer; text-align:left; transition:all 0.15s;
   box-shadow:0 5px 0 rgba(0,0,0,0.5), 0 8px 14px rgba(0,0,0,0.32), inset 0 1px 1px rgba(255,255,255,0.14), inset 0 -2px 3px rgba(0,0,0,0.25);
 }
-.klasse-choice-btn:active { background:rgba(240,180,41,0.12); border-color:var(--accent); transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,0.5), 0 2px 5px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.1); }
+.klasse-choice-btn:active { background:rgba(var(--accent-rgb),0.12); border-color:var(--accent); transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,0.5), 0 2px 5px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.1); }
 
 /* MODAL */
 .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); z-index:200; display:none; align-items:flex-end; justify-content:center; }
@@ -1337,8 +1349,8 @@ body.light .punkte-neon .adk-seg.erreicht::before {
    seinen grauen Standardknopf. Gleiche Optik wie der Abbrechen-Knopf. */
 .btn-secondary { flex:1; display:block; width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:13px; border-radius:12px; font-family:'Manrope',sans-serif; font-weight:600; font-size:0.9rem; cursor:pointer; box-shadow:0 5px 0 rgba(0,0,0,0.5), 0 8px 14px rgba(0,0,0,0.32), inset 0 1px 1px rgba(255,255,255,0.14), inset 0 -2px 3px rgba(0,0,0,0.25); transition:transform 0.12s var(--ease-out); }
 .btn-secondary:active { transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,0.5), 0 2px 5px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.1); }
-.btn-sheet-ok { flex:2; background:linear-gradient(180deg, #ffd454, var(--accent)); border:none; color:#0d1117; padding:13px; border-radius:12px; font-family:'Manrope',sans-serif; font-weight:700; font-size:0.9rem; cursor:pointer; box-shadow:0 5px 0 #b87f1c, 0 8px 16px rgba(240,180,41,0.4), inset 0 1px 1px rgba(255,255,255,0.6); transition:transform 0.12s var(--ease-out), box-shadow 0.15s; }
-.btn-sheet-ok:active { transform:translateY(4px); box-shadow:0 1px 0 #b87f1c, 0 2px 6px rgba(240,180,41,0.35), inset 0 1px 1px rgba(255,255,255,0.5); }
+.btn-sheet-ok { flex:2; background:linear-gradient(180deg, #a3d150, var(--accent)); border:none; color:#0d1117; padding:13px; border-radius:12px; font-family:'Manrope',sans-serif; font-weight:700; font-size:0.9rem; cursor:pointer; box-shadow:0 5px 0 #4f7317, 0 8px 16px rgba(var(--accent-rgb),0.4), inset 0 1px 1px rgba(255,255,255,0.6); transition:transform 0.12s var(--ease-out), box-shadow 0.15s; }
+.btn-sheet-ok:active { transform:translateY(4px); box-shadow:0 1px 0 #4f7317, 0 2px 6px rgba(var(--accent-rgb),0.35), inset 0 1px 1px rgba(255,255,255,0.5); }
 
 /* TOAST */
 .toast { position:fixed; bottom:calc(var(--safe-bottom) + 24px); left:50%; transform:translateX(-50%); background:#222; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 20px; font-size:0.85rem; z-index:999; white-space:nowrap; animation:toastAnim 0.25s ease; pointer-events:none; }
@@ -1404,8 +1416,8 @@ body.light .punkte-neon .adk-seg.erreicht::before {
 }
 .filter-chip:active { transform:translateY(2px) scale(0.97); box-shadow:0 1px 2px rgba(0,0,0,0.25); }
 .filter-chip.active {
-  background:linear-gradient(180deg, #ffd454, var(--accent)); border-color:var(--accent);
-  color:#0d1117; box-shadow:0 3px 11px rgba(240,180,41,0.38), inset 0 1px 1px rgba(255,255,255,0.5);
+  background:linear-gradient(180deg, #a3d150, var(--accent)); border-color:var(--accent);
+  color:#0d1117; box-shadow:0 3px 11px rgba(var(--accent-rgb),0.38), inset 0 1px 1px rgba(255,255,255,0.5);
 }
 
 /* DASHBOARD */
@@ -1461,7 +1473,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 </head>
 <body>
 <noscript><div style="padding:40px 24px;text-align:center;font-family:system-ui;color:#e6edf3;background:#0d1117">
-  <h1 style="color:#ffd454;font-size:1.6rem;margin:0 0 10px">FahrSync</h1>
+  <h1 style="color:#7fae2e;font-size:1.6rem;margin:0 0 10px">FahrSync</h1>
   <p style="margin:0 0 8px">FahrSync ist eine webbasierte Verwaltungssoftware für Fahrschulen und Fahrlehrer: Ausbildungsnachweis, Fahrstunden-Protokoll mit Unterschrift, Lernfortschritt jedes Schülers sowie optional ein Termin-Kalender mit Online-Buchung.</p>
   <p style="color:#8b949e;font-size:0.85rem">Bitte JavaScript aktivieren, um FahrSync zu nutzen.</p>
 </div></noscript>
@@ -1525,7 +1537,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
           <option value="CH">Schweiz</option>
           <option value="XX">anderes Land</option>
         </select>
-        <div id="rg-land-hinweis" style="display:none;font-size:0.7rem;color:var(--accent);background:rgba(240,180,41,0.08);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.5"></div>
+        <div id="rg-land-hinweis" style="display:none;font-size:0.7rem;color:var(--accent);background:rgba(var(--accent-rgb),0.08);border:1px solid var(--accent);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.5"></div>
         <button class="btn-sheet-cancel" onclick="rgAdresseSpeichernKlick()" style="background:var(--surface2);margin-top:10px">💾 Adresse speichern</button>
         <div id="rg-speichern-status" style="font-size:0.72rem;margin-top:6px;min-height:1em"></div>
         <div style="font-size:0.68rem;color:var(--muted);margin-top:6px">Wird für deine Rechnung benötigt (§ 14 UStG).</div>
@@ -1537,7 +1549,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       </div>
 
       <div style="font-size:0.7rem;color:var(--muted);text-align:center;margin-bottom:8px">Es gelten unsere AGB (Registrierung / Einstellungen → Rechtliches) und die <a onclick="document.getElementById('datenschutz-modal').classList.add('open')" style="color:var(--accent);text-decoration:underline;cursor:pointer">Datenschutzerklärung</a>.</div>
-      <div id="checkout-pflichtinfo" style="border:1px solid var(--accent);background:rgba(240,180,41,0.08);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:0.75rem;line-height:1.65;color:var(--text)"></div>
+      <div id="checkout-pflichtinfo" style="border:1px solid var(--accent);background:rgba(var(--accent-rgb),0.08);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:0.75rem;line-height:1.65;color:var(--text)"></div>
       <!-- PayPal Button Container (§312j: zwischen Pflichtinfo und Button steht nichts) -->
       <div id="paypal-button-container" style="margin-bottom:12px"></div>
 
@@ -2706,7 +2718,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     </div>
     <div id="warte-name" style="background:var(--surface2);border:1px solid var(--border);
          border-radius:12px;padding:12px 20px;font-size:0.85rem;color:var(--muted)"></div>
-    <div style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.3);
+    <div style="background:rgba(var(--accent-rgb),0.1);border:1px solid rgba(var(--accent-rgb),0.3);
          border-radius:12px;padding:14px 18px;max-width:320px">
       <div style="font-size:0.78rem;color:var(--accent);font-weight:600;margin-bottom:4px">
         ✉️ Was passiert als nächstes?
@@ -3217,7 +3229,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 <div class="modal-overlay" id="merknotiz-anzeige-modal" onclick="closeModal(event)">
   <div class="modal-sheet">
     <div class="sheet-title" id="merknotiz-anzeige-titel">📌 Fürs nächste Mal</div>
-    <div id="merknotiz-anzeige-text" style="background:rgba(240,180,41,0.08);border:1.5px solid var(--accent);border-radius:12px;padding:8px 14px 12px;color:var(--text);margin-bottom:8px;max-height:55vh;overflow-y:auto"></div>
+    <div id="merknotiz-anzeige-text" style="background:rgba(var(--accent-rgb),0.08);border:1.5px solid var(--accent);border-radius:12px;padding:8px 14px 12px;color:var(--text);margin-bottom:8px;max-height:55vh;overflow-y:auto"></div>
     <div id="merknotiz-anzeige-info" style="font-size:0.74rem;color:var(--muted);text-align:center;margin-bottom:12px;min-height:2px"></div>
     <div style="display:flex;gap:10px">
       <button class="btn-secondary" style="margin:0" onclick="document.getElementById('merknotiz-anzeige-modal').classList.remove('open');setTimeout(()=>{const e=document.getElementById('inp-nm-aufgabe');if(e){e.scrollIntoView({block:'center'});}},100)">✏️ Bearbeiten</button>
@@ -3915,16 +3927,18 @@ function __demoDaten(){
   // Themenstand fuer die Demo: jedes Thema der Klasse auf dieselbe Stufe.
   const themenAuf = (ADK, stufe) => { const o={}; ADK.forEach(g => g.items.forEach(n => { o[n]=stufe; })); return o; };
   // Drei Ausbildungsstaende, damit die Pruefungsampel in allen Farben zu
-  // sehen ist: Lena gruen, Mia gelb, Jonas rot.
+  // sehen ist: Lena gelb (fast so weit), Mia gruen, Jonas rot.
+  // Gemischter Themenstand: jedes dritte Thema "fast sicher", sonst sicher.
+  const themenMix = (ADK) => { const o={}; let i=0; ADK.forEach(g => g.items.forEach(n => { o[n] = (i++ % 3 === 2) ? 3 : 4; })); return o; };
   const students=[
-    { id:'demo-s1', uid:'demo-user', fahrschuleId:'demo-user', schuelerNr:1, vorname:'Lena', nachname:'Bauer', geburt:'2006-04-12', klasse:'B', klassen:['B'], zielStunden:30, fahrstunden:30, sonderfahrten:{ueber:5,autobahn:4,nacht:3}, themen:themenAuf(ADK_THEMEN,4), theorieBestanden:true, archiviert:false, pinned:true, createdAt:nm(40) },
+    { id:'demo-s1', uid:'demo-user', fahrschuleId:'demo-user', schuelerNr:1, vorname:'Lena', nachname:'Bauer', geburt:'2006-04-12', klasse:'B', klassen:['B'], zielStunden:30, fahrstunden:24, sonderfahrten:{ueber:5,autobahn:4,nacht:2}, themen:themenMix(ADK_THEMEN), theorieBestanden:true, strasse:'Lindenstraße 12', plz:'50667', ort:'Köln', merkAufgaben:[{id:'dm1',text:'Spurwechsel ohne Schulterblick',art:'schlecht',erledigt:false,am:nm(3)},{id:'dm2',text:'Einparken rückwärts',art:'wiederholen',erledigt:false,am:nm(3)},{id:'dm3',text:'Erste Nachtfahrt',art:'naechstes',erledigt:false,am:nm(3)}], archiviert:false, pinned:true, createdAt:nm(40) },
     { id:'demo-s2', uid:'demo-user', fahrschuleId:'demo-user', schuelerNr:2, vorname:'Jonas', nachname:'Klein', geburt:'2005-09-30', klasse:'B', klassen:['B'], zielStunden:30, fahrstunden:6, sonderfahrten:{}, themen:themenAuf(ADK_THEMEN,1), theorieBestanden:false, archiviert:false, pinned:false, createdAt:nm(20) },
-    { id:'demo-s3', uid:'demo-user', fahrschuleId:'demo-user', schuelerNr:3, vorname:'Mia', nachname:'Schulz', geburt:'2004-01-18', klasse:'BE', klassen:['BE'], zielStunden:12, fahrstunden:9, sonderfahrten:{ueber:3,autobahn:1}, themen:themenAuf(ADK_THEMEN_BE,3), theorieBestanden:true, archiviert:false, pinned:false, createdAt:nm(10) }
+    { id:'demo-s3', uid:'demo-user', fahrschuleId:'demo-user', schuelerNr:3, vorname:'Mia', nachname:'Schulz', geburt:'2004-01-18', klasse:'BE', klassen:['BE'], zielStunden:12, fahrstunden:12, sonderfahrten:{ueber:3,autobahn:1,nacht:1}, themen:themenAuf(ADK_THEMEN_BE,4), theorieBestanden:true, archiviert:false, pinned:false, createdAt:nm(10) }
   ];
   const proto={
     'demo-s1':[
-      { id:'demo-p1', studentId:'demo-s1', uid:'demo-user', datum:iso(-7), notiz:'Einparken geuebt, klappt gut.', maengel:['Schulterblick'], sterne:4, stunde:28, fortschritt:85, unterschrift:null, typ:'fahrstunde', kategorie:'Gf', beginn:'15:30', minuten:45, createdAt:nm(7) },
-      { id:'demo-p2', studentId:'demo-s1', uid:'demo-user', datum:iso(-3), notiz:'Autobahn, sehr sicher.', maengel:[], sterne:5, stunde:30, fortschritt:95, unterschrift:null, typ:'fahrstunde', kategorie:'AB', beginn:'09:00', minuten:90, createdAt:nm(3) },
+      { id:'demo-p1', studentId:'demo-s1', uid:'demo-user', datum:iso(-7), notiz:'Einparken geuebt, klappt gut.', maengel:['Schulterblick'], sterne:4, stunde:23, fortschritt:76, unterschrift:null, typ:'fahrstunde', kategorie:'Gf', beginn:'15:30', minuten:45, createdAt:nm(7) },
+      { id:'demo-p2', studentId:'demo-s1', uid:'demo-user', datum:iso(-3), notiz:'Autobahn, sehr sicher.', maengel:[], sterne:5, stunde:24, fortschritt:79, unterschrift:null, typ:'fahrstunde', kategorie:'AB', beginn:'09:00', minuten:90, createdAt:nm(3) },
       { id:'demo-p3', studentId:'demo-s1', uid:'demo-user', datum:iso(3), notiz:'Naechste Stunde: Nachtfahrt.', maengel:[], sterne:0, stunde:0, fortschritt:0, unterschrift:null, typ:'planung', createdAt:now }
     ],
     'demo-s2':[ { id:'demo-p4', studentId:'demo-s2', uid:'demo-user', datum:iso(-5), notiz:'Erste Stunden, Grundlagen.', maengel:['Kupplung'], sterne:3, stunde:6, fortschritt:20, unterschrift:null, typ:'fahrstunde', createdAt:nm(5) } ],
@@ -6356,7 +6370,7 @@ function geburtstagTag(s) {
   const n = tageBisGeburtstag(s);
   if (n === null || n > 3) return '';
   if (n === 0) return '<span title="Hat heute Geburtstag" style="font-size:1rem;margin-left:4px">🎂</span>';
-  return `<span title="Geburtstag ${n === 1 ? 'morgen' : 'in ' + n + ' Tagen'}" style="display:inline-block;margin-left:6px;background:rgba(240,180,41,0.15);color:var(--accent);border:1px solid rgba(240,180,41,0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:1px 7px;white-space:nowrap;vertical-align:middle">🎈 ${n === 1 ? 'morgen' : 'in ' + n + ' Tagen'}</span>`;
+  return `<span title="Geburtstag ${n === 1 ? 'morgen' : 'in ' + n + ' Tagen'}" style="display:inline-block;margin-left:6px;background:rgba(var(--accent-rgb),0.15);color:var(--accent);border:1px solid rgba(var(--accent-rgb),0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:1px 7px;white-space:nowrap;vertical-align:middle">🎈 ${n === 1 ? 'morgen' : 'in ' + n + ' Tagen'}</span>`;
 }
 function formatDate(d) { if (!d) return ''; const [y,m,day]=d.split('-'); return `${day}.${m}.${y}`; }
 // Datum als YYYY-MM-DD in ORTSZEIT. toISOString() rechnet nach UTC um und
@@ -6780,7 +6794,7 @@ function renderStudentCard(s) {
     if (unread?.abgesagt)   parts.push('<span style="background:rgba(248,81,73,0.15);color:var(--danger);border:1px solid rgba(248,81,73,0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:2px 7px;white-space:nowrap">❌ Absage</span>');
     if (unread?.bestaetigt) parts.push('<span style="background:rgba(63,185,80,0.15);color:var(--accent2);border:1px solid rgba(63,185,80,0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:2px 7px;white-space:nowrap">✅ Termin</span>');
     if (expiryAbgelaufen)   parts.push('<span style="background:rgba(248,81,73,0.15);color:var(--danger);border:1px solid rgba(248,81,73,0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:2px 7px;white-space:nowrap">⏰ Code abgelaufen</span>');
-    else if (expiryBald)    parts.push('<span style="background:rgba(240,180,41,0.15);color:var(--accent);border:1px solid rgba(240,180,41,0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:2px 7px;white-space:nowrap">⏰ '+Math.ceil((expiry-Date.now())/86400000)+' Tage</span>');
+    else if (expiryBald)    parts.push('<span style="background:rgba(240,180,41,0.15);color:var(--warn);border:1px solid rgba(240,180,41,0.4);border-radius:999px;font-size:0.62rem;font-weight:800;padding:2px 7px;white-space:nowrap">⏰ '+Math.ceil((expiry-Date.now())/86400000)+' Tage</span>');
     if (istInaktiv)         parts.push('<span style="background:rgba(148,148,148,0.15);color:var(--muted);border:1px solid var(--border);border-radius:999px;font-size:0.62rem;font-weight:800;padding:2px 7px;white-space:nowrap">💤 '+inaktivTage+' Tage inaktiv</span>');
     notifHTML = '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+parts.join('')+'</div>';
   }
@@ -6975,8 +6989,8 @@ function renderDetail() {
     'A':      { color:'rgba(88,166,255,0.15)',  border:'rgba(88,166,255,0.4)',  text:'var(--blue)',    label:'🏍️ Klasse A' },
     'B197':   { color:'rgba(160,100,255,0.15)', border:'rgba(160,100,255,0.5)', text:'#bc8cff',        label:'⚙️ B197' },
     'BE':     { color:'rgba(63,185,80,0.15)',   border:'rgba(63,185,80,0.4)',   text:'var(--accent2)', label:'🔗 Klasse BE' },
-    'B-Auto': { color:'rgba(240,180,41,0.12)',  border:'rgba(240,180,41,0.35)', text:'var(--accent)',  label:'🤖 B-Automatik' },
-    'B':      { color:'rgba(240,180,41,0.15)',  border:'rgba(240,180,41,0.4)',  text:'var(--accent)',  label:'🚗 Klasse B' },
+    'B-Auto': { color:'rgba(var(--accent-rgb),0.12)',  border:'rgba(var(--accent-rgb),0.35)', text:'var(--accent)',  label:'🤖 B-Automatik' },
+    'B':      { color:'rgba(var(--accent-rgb),0.15)',  border:'rgba(var(--accent-rgb),0.4)',  text:'var(--accent)',  label:'🚗 Klasse B' },
   };
   const badge = badgeMap[klasse] || badgeMap['B'];
 
@@ -8303,7 +8317,7 @@ function nmModusKnoepfe(aktiv, klick) {
     const M = NM_MODI[m], an = aktiv === m;
     return '<button type="button" data-nm-modus="' + m + '" onclick="' + klick + '(\'' + m + '\')" title="' + escHtml(M.info) + '" '
       + 'style="flex:1;min-height:40px;padding:6px 4px;border-radius:8px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;'
-      + 'border:1.5px solid ' + (an ? 'var(--accent)' : 'var(--border)') + ';background:' + (an ? 'rgba(240,180,41,0.15)' : 'transparent') + ';color:' + (an ? 'var(--accent)' : 'var(--muted)') + '">'
+      + 'border:1.5px solid ' + (an ? 'var(--accent)' : 'var(--border)') + ';background:' + (an ? 'rgba(var(--accent-rgb),0.15)' : 'transparent') + ';color:' + (an ? 'var(--accent)' : 'var(--muted)') + '">'
       + M.icon + ' ' + M.label + '</button>';
   }).join('');
 }
@@ -8402,7 +8416,7 @@ function renderNaechstesMalBlock(s) {
     +     '<button onclick="nmAufgabeHinzu()" aria-label="Eintrag hinzufügen" style="min-width:44px;background:var(--accent);border:none;border-radius:10px;color:#0d1117;padding:10px 14px;font-weight:700;font-size:0.95rem;cursor:pointer;flex-shrink:0">+</button>'
     +   '</div>'
     +   (notiz
-          ? '<div onclick="openMerkNotizBearbeiten()" style="cursor:pointer;background:rgba(240,180,41,0.08);border:1px solid rgba(240,180,41,0.35);border-radius:10px;padding:9px 12px;margin-top:4px">'
+          ? '<div onclick="openMerkNotizBearbeiten()" style="cursor:pointer;background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.35);border-radius:10px;padding:9px 12px;margin-top:4px">'
             + '<div style="font-size:0.7rem;color:var(--muted);margin-bottom:3px">📝 Hinweis · antippen zum Bearbeiten</div>'
             + '<div style="font-size:0.88rem;color:var(--text);line-height:1.45;white-space:pre-wrap;word-break:break-word">' + escHtml(notiz) + '</div></div>'
           : '<button onclick="openMerkNotizBearbeiten()" style="background:none;border:none;color:var(--muted);font-size:0.78rem;cursor:pointer;padding:4px 0;min-height:0">📝 Hinweis hinzufügen (z. B. „Brille nicht vergessen“)</button>')
@@ -8978,7 +8992,7 @@ function renderGamification(s, proto) {
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
             ${erreicht.map(a => `
               <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:68px">
-                <div style="width:48px;height:48px;border-radius:14px;background:rgba(240,180,41,0.15);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.4rem">${a.icon}</div>
+                <div style="width:48px;height:48px;border-radius:14px;background:rgba(var(--accent-rgb),0.15);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.4rem">${a.icon}</div>
                 <div style="font-size:0.6rem;font-weight:700;text-align:center;line-height:1.2">${a.name}</div>
               </div>`).join('')}
           </div>` : '<div style="color:var(--muted);font-size:0.8rem;margin-bottom:10px">Noch keine Abzeichen – fang an zu fahren! 🚗</div>'}
@@ -9896,7 +9910,7 @@ async function renderFscodeSection() {
       const offen = (students || []).filter(s =>
         s.uid === currentUser.uid && s.fahrschuleId === currentUser.uid).length;
       const uebernahmeHTML = offen ? (
-        '<div style="background:rgba(240,180,41,0.08);border:1px solid rgba(240,180,41,0.35);border-radius:10px;padding:12px;margin-top:10px">'
+        '<div style="background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.35);border-radius:10px;padding:12px;margin-top:10px">'
         + '<div style="font-size:0.85rem;font-weight:700;margin-bottom:4px">📋 ' + offen + ' Schüler noch nicht übernommen</div>'
         + '<div style="font-size:0.76rem;color:var(--muted);line-height:1.5;margin-bottom:10px">'
         + 'Diese Schüler hast du angelegt, bevor du dich <b>' + fsName + '</b> angeschlossen hast – sie laufen noch unter dir persönlich. '
@@ -10849,7 +10863,7 @@ window.openZusatzKlasse = () => {
     const aktiv = aktiveKlassen.includes(k);
     return `<button onclick="toggleZusatzKlasse('${k}')"
       class="klasse-choice-btn"
-      style="${aktiv ? 'border-color:var(--accent);background:rgba(240,180,41,0.1)' : ''}">
+      style="${aktiv ? 'border-color:var(--accent);background:rgba(var(--accent-rgb),0.1)' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div>
           <div style="font-weight:700">${label}</div>
@@ -10913,7 +10927,7 @@ window.openKlasseAendern = () => {
       const onclick = btn.getAttribute('onclick') || '';
       if (onclick.includes(`'${aktuelleKlasse}'`)) {
         btn.style.borderColor = 'var(--accent)';
-        btn.style.background  = 'rgba(240,180,41,0.1)';
+        btn.style.background  = 'rgba(var(--accent-rgb),0.1)';
       }
     });
   }
@@ -11135,7 +11149,7 @@ window.protoWaehlDatum = (dateStr) => {
   if (isZukunft) {
     badge.innerHTML = `<span style="background:rgba(88,166,255,0.15);color:var(--blue);border:1px solid rgba(88,166,255,0.4);border-radius:6px;padding:2px 8px;font-size:0.7rem;font-weight:700">📌 Planung</span>`;
   } else {
-    badge.innerHTML = `<span style="background:rgba(240,180,41,0.15);color:var(--accent);border:1px solid rgba(240,180,41,0.4);border-radius:6px;padding:2px 8px;font-size:0.7rem;font-weight:700">🚗 Fahrstunde</span>`;
+    badge.innerHTML = `<span style="background:rgba(var(--accent-rgb),0.15);color:var(--accent);border:1px solid rgba(var(--accent-rgb),0.4);border-radius:6px;padding:2px 8px;font-size:0.7rem;font-weight:700">🚗 Fahrstunde</span>`;
   }
 
   // Formular anpassen
@@ -11493,7 +11507,7 @@ window.openImpressum = async () => {
       </div>
     </div>
 
-    <div style="background:rgba(240,180,41,0.08);border:1px solid rgba(240,180,41,0.2);border-radius:12px;padding:14px;margin-top:4px">
+    <div style="background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.2);border-radius:12px;padding:14px;margin-top:4px">
       <div style="font-size:0.78rem;line-height:1.6;color:var(--muted);text-align:center">
         <strong style="color:var(--accent)">FahrSync – Digitale Kartei</strong><br>
         Entwickelt von ${escHtml(platImp.name||'Chriskoo')} · ${escHtml(platImp.web||'fahrsync.de')}<br>
@@ -11633,12 +11647,12 @@ window.exportiereDatenPDF = async () => {
     <title>Datenauskunft – ${escHtml(s.vorname)} ${escHtml(s.nachname)}</title>
     <style>
       body{font-family:Arial,sans-serif;max-width:800px;margin:0 auto;padding:30px;color:#222;line-height:1.5}
-      h1{font-size:20px;border-bottom:2px solid #f0b429;padding-bottom:8px}
+      h1{font-size:20px;border-bottom:2px solid #6f9e26;padding-bottom:8px}
       h2{font-size:15px;color:#333;margin-top:24px;background:#f7f7f7;padding:6px 10px;border-radius:5px}
       .row{display:flex;padding:4px 0;border-bottom:1px solid #eee}
       .label{width:200px;color:#666;font-weight:bold}
       table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
-      th{background:#f0b429;color:#222;padding:6px 8px;text-align:left;font-size:12px}
+      th{background:#6f9e26;color:#fff;padding:6px 8px;text-align:left;font-size:12px}
       .foot{margin-top:30px;font-size:11px;color:#888;border-top:1px solid #ddd;padding-top:12px}
     </style></head><body>
     <h1>📋 Datenauskunft gemäß Art. 15 DSGVO</h1>
@@ -11771,15 +11785,15 @@ window.exportPDF = () => {
   body { font-family: Arial, sans-serif; font-size:11px; color:#1a1a1a; background:#fff; }
   .page { max-width:800px; margin:0 auto; padding:24px; }
   h1 { font-size:20px; color:#0d1117; margin-bottom:4px; }
-  h2 { font-size:13px; color:#f0b429; margin:16px 0 8px; border-bottom:2px solid #f0b429; padding-bottom:4px; }
+  h2 { font-size:13px; color:#5e8c1a; margin:16px 0 8px; border-bottom:2px solid #6f9e26; padding-bottom:4px; }
   table { width:100%; border-collapse:collapse; margin-bottom:12px; }
   tr:nth-child(even) { background:#fafafa; }
   td { border:1px solid #e0e0e0; }
   .header-box { background:#0d1117; color:#fff; padding:16px 20px; border-radius:8px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; }
   .progress-bar { background:#333; border-radius:4px; height:8px; margin-top:6px; }
-  .progress-fill { background:#f0b429; border-radius:4px; height:100%; }
+  .progress-fill { background:#7fae2e; border-radius:4px; height:100%; }
   .badge { display:inline-block; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:bold; }
-  .badge-gold { background:#f0b429; color:#0d1117; }
+  .badge-gold { background:#7fae2e; color:#0d1117; }
   .badge-green { background:#3fb950; color:#fff; }
   .footer { margin-top:24px; padding-top:12px; border-top:1px solid #ddd; font-size:9px; color:#888; display:flex; justify-content:space-between; }
   @media print { body { print-color-adjust:exact; -webkit-print-color-adjust:exact; } }
@@ -11792,7 +11806,7 @@ window.exportPDF = () => {
     <div style="display:flex;align-items:center;gap:14px">
       <img src="./icon-192.png?v=5" alt="FahrSync" style="width:56px;height:56px;border-radius:50%;flex-shrink:0" onerror="this.style.display='none'">
       <div>
-        <div style="font-size:10px;color:#f0b429;text-transform:uppercase;letter-spacing:1px">Ausbildungsnachweis</div>
+        <div style="font-size:10px;color:#9bcb45;text-transform:uppercase;letter-spacing:1px">Ausbildungsstand</div>
         <div style="font-size:18px;font-weight:bold;margin:4px 0">${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}</div>
         <div style="font-size:11px;color:#aaa">
           <span class="badge badge-gold">${klasseNamen[klasse]||klasse}</span>
@@ -11801,7 +11815,7 @@ window.exportPDF = () => {
       </div>
     </div>
     <div style="text-align:right">
-      <div style="font-size:28px;font-weight:bold;color:#f0b429">${pct}%</div>
+      <div style="font-size:28px;font-weight:bold;color:#9bcb45">${pct}%</div>
       <div style="font-size:10px;color:#aaa">Ausbildungsstand</div>
       <div class="progress-bar" style="width:120px">
         <div class="progress-fill" style="width:${pct}%"></div>

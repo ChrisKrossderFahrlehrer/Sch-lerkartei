@@ -20,7 +20,7 @@
 <style>
 :root {
   --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
-  --accent:#f0b429; --accent2:#e8c878; --green:#3fb950; --text:#e6edf3; --text-muted:#7d8590;
+  --accent:#7fae2e; --accent2:#a3d150; --green:#3fb950; --text:#e6edf3; --text-muted:#7d8590;
   --danger:#f85149; --success:#3fb950; --radius:14px;
   --shadow-sm:0 1px 2px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.18);
   --shadow-md:0 6px 18px rgba(0,0,0,.34);
@@ -2075,7 +2075,7 @@ async function renderMonthCal(label,grid){
     else if(isBlocked){const _bl=blocksByDay[d]||[];dc+=(_bl.slice(0,2).map(b=>`<div class="cal-slot" style="background:${_blockColor(b)}26;color:${_blockColor(b)};font-size:8px">${escHtml(_blockLabel(b))}${b.ganztags===false?' '+_min2hhmm(b.vonMin):''}</div>`).join(''))||`<div class="cal-slot" style="background:rgba(224,85,85,.15);color:#e05555;font-size:9px">Gesperrt</div>`;}
     else dc+=slots.slice(0,3).map(s=>{const pend=!s.bookedBy&&window.__pendingReq&&window.__pendingReq.bySlot[s.id];
       if(s.bookedBy)return`<div class="cal-slot slot-${artKlasse(s.type)} slot-booked">${fmtTime(s.startTime)} ${escHtml(typeLabel(s.type))}</div>`;
-      if(pend)return`<div class="cal-slot" style="background:rgba(240,180,41,.28);color:var(--accent);font-weight:700">⏳ ${fmtTime(s.startTime)} Anfrage</div>`;
+      if(pend)return`<div class="cal-slot" style="background:rgba(240,180,41,.28);color:#f0b429;font-weight:700">⏳ ${fmtTime(s.startTime)} Anfrage</div>`;
       return`<div class="cal-slot" style="background:rgba(91,186,122,.25);color:#5bba7a;font-weight:600">${fmtTime(s.startTime)} Frei</div>`;}).join('');
     html+=`<div class="cal-day${isToday?' today':''}${isBlocked&&!urlaubEntry?' blocked':''}${urlaubEntry?' urlaub-day':''}${ft&&!urlaubEntry?' feiertag-day':''}" onclick="openDayModal(${year},${month},${d})" style="display:flex;flex-direction:column">
       <div class="cal-day-num">${d}</div>${dc}
