@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Neu-Bereitstellung erzwungen (13.09.2026): erstelleRechnung entfernt - beim
 // naechsten Bereitstellen wird die Funktion in Firebase mit geloescht.
 // Node.js-Laufzeit auf 22 umgestellt (11.08.2026) - dieser Kommentar erzwingt ein echtes Neu-Bereitstellen

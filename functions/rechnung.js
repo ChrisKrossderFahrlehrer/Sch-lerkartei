@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Rechnungen: Nummernkreis, PDF und Ablage - fuer Stripe wie fuer PayPal.
 //
 // Eigenes Modul, weil dieser Ablauf vorher ZWEIMAL im Projekt stand, Zeile

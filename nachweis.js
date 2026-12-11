@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Amtlicher Ausbildungsnachweis (Anlage 3 zu § 6 Abs. 1 DV-FahrlG) -
 // EINE Vorlage fuer Kalender (kalender.html) und Kartei (index.html).
 // Vorher stand sie nur im Kalender; die Kartei bot lediglich die

@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Besucherzaehler fuer fahrsync.de - ohne Cookies, ohne Speicher im Browser,
 // ohne IP oder Geraete-Kennung. Jeder Seitenaufruf zaehlt im Tages-Dokument
 // besuche/JJJJ-MM-TT drei Zahlen um 1 hoch: gesamt, die Seite und die Quelle

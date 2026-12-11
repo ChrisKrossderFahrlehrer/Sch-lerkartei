@@ -10,6 +10,62 @@
     "rules": "storage.rules",
     "bucket": "fahrschule-ebc65-eu-storage"
   },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      "**/.*",
+      "**/.*/**",
+      ".git/**",
+      ".github/**",
+      ".claude/**",
+      "**/node_modules/**",
+      "functions/**",
+      "tests/**",
+      "werkzeug/**",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "storage.rules",
+      "CNAME",
+      "LICENSE",
+      "*.log",
+      "*.md"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(html|js|json|css|txt|xml)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(png|jpg|jpeg|svg|webp|ico|woff2)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
+        ]
+      }
+    ]
+  },
   "emulators": {
     "firestore": {
       "port": 8089
@@ -19,6 +75,9 @@
     },
     "auth": {
       "port": 9099
+    },
+    "hosting": {
+      "port": 5055
     }
   }
 }

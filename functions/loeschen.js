@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Loeschen von Konten und Altdaten - der gefaehrlichste Teil des Projekts.
 //
 // Eigenes Modul aus einem Grund: Hier faellt ein Fehler nicht auf, er
