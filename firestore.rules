@@ -1212,6 +1212,59 @@ service cloud.firestore {
                     && get(/databases/$(database)/documents/bookingStudents/$(request.resource.data.schuelerId)).data.lehrerUid == request.resource.data.lehrerUid;
     }
 
+    // ══════════════════════════════════════════════════════
+    // BESUCHERZAEHLER (zaehler-besuche.js)
+    // ══════════════════════════════════════════════════════
+    // Ein Dokument pro Tag (besuche/JJJJ-MM-TT), nur Zahlen - keine IP,
+    // keine Geraete-Kennung, kein Cookie. Jeder Seitenaufruf zaehlt genau
+    // drei Felder um 1 hoch: gesamt, eine Seite (s_...) und eine Quelle
+    // (q_...). Mehr darf ein Browser nicht: kein Lesen, kein Loeschen,
+    // kein Zurueck- oder Hochsetzen um mehr als 1, kein Tag in ferner
+    // Zukunft oder Vergangenheit. Lesen darf nur der Betreiber.
+    function besuchFelderSeite() { return ['s_start','s_app','s_portal','s_buchung']; }
+    function besuchFelderQuelle() {
+      return ['q_direkt','q_intern','q_suche','q_instagram','q_facebook','q_empfehlung','q_flyer','q_sonstige'];
+    }
+    function besuchPlusEins(neu, alt, k, geaendert) {
+      return !(k in geaendert) || (neu[k] is int && neu[k] == alt.get(k, 0) + 1);
+    }
+    function besuchTagPasst(tag) {
+      let t = tag.split('-');
+      let tagZeit = timestamp.date(int(t[0]), int(t[1]), int(t[2]));
+      return request.time > tagZeit - duration.value(1, 'd')
+          && request.time < tagZeit + duration.value(2, 'd');
+    }
+    function besuchGueltig(alt, tag) {
+      let neu = request.resource.data;
+      let geaendert = neu.diff(alt).affectedKeys();
+      return tag.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+          && besuchTagPasst(tag)
+          && neu.keys().hasOnly(['gesamt'].concat(besuchFelderSeite()).concat(besuchFelderQuelle()))
+          && geaendert.size() == 3
+          && geaendert.hasAll(['gesamt'])
+          && geaendert.hasAny(besuchFelderSeite())
+          && geaendert.hasAny(besuchFelderQuelle())
+          && besuchPlusEins(neu, alt, 'gesamt', geaendert)
+          && besuchPlusEins(neu, alt, 's_start', geaendert)
+          && besuchPlusEins(neu, alt, 's_app', geaendert)
+          && besuchPlusEins(neu, alt, 's_portal', geaendert)
+          && besuchPlusEins(neu, alt, 's_buchung', geaendert)
+          && besuchPlusEins(neu, alt, 'q_direkt', geaendert)
+          && besuchPlusEins(neu, alt, 'q_intern', geaendert)
+          && besuchPlusEins(neu, alt, 'q_suche', geaendert)
+          && besuchPlusEins(neu, alt, 'q_instagram', geaendert)
+          && besuchPlusEins(neu, alt, 'q_facebook', geaendert)
+          && besuchPlusEins(neu, alt, 'q_empfehlung', geaendert)
+          && besuchPlusEins(neu, alt, 'q_flyer', geaendert)
+          && besuchPlusEins(neu, alt, 'q_sonstige', geaendert);
+    }
+    match /besuche/{tag} {
+      allow read:   if isSuperAdmin();
+      allow create: if besuchGueltig({}, tag);
+      allow update: if besuchGueltig(resource.data, tag);
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
