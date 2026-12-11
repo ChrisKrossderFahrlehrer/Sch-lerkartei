@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Gekuendigte Abos: bis zum Ende des bezahlten Zeitraums weiter nutzbar,
 // mindestens aber 14 Tage; danach kostenloser Tarif.
 //

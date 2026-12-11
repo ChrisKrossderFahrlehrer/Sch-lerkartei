@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Papierkorb im Archiv: geloeschte Schueler (students.archivGrund ==
 // 'geloescht') bleiben PAPIERKORB_TAGE lang wiederherstellbar.
 //

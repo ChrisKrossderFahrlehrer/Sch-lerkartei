@@ -16,9 +16,11 @@
 #      Kontolöschungen - ein kaputter Stand darf dort nicht automatisch
 #      landen, nur weil das Deployen automatisch ist.
 #
-# Deployt wird nur, was sich wirklich geändert hat. Reine Oberflächen-
-# Änderungen (index.html & Co.) gehen weiterhin allein über GitHub Pages und
-# lösen hier gar nichts aus.
+# Deployt wird nur, was sich wirklich geändert hat. Die Webseite selbst
+# (index.html & Co.) geht bei jedem Merge zusätzlich zu Firebase Hosting -
+# als eigener Schritt, der nichts anderes blockieren kann. Solange
+# fahrsync.de noch auf GitHub Pages zeigt, ist das die Vorbereitung für den
+# Umzug (dann erreichbar unter fahrschule-ebc65.web.app).
 
 name: Prüfen und Deployen
 
@@ -129,6 +131,9 @@ jobs:
           fi
           ziele="${ziele#,}"
           echo "ziele=$ziele" >> "$GITHUB_OUTPUT"
+          # Die Webseite geht bei jedem Push auf main zu Firebase Hosting.
+          # Unveraenderte Dateien laedt die CLI nicht neu hoch (Pruefsumme).
+          echo "hosting=ja" >> "$GITHUB_OUTPUT"
           if [ -z "$ziele" ]; then
             echo "Nichts zu deployen - es haben sich nur Oberflächen-Dateien geändert."
           else
@@ -141,7 +146,7 @@ jobs:
       # Kommandozeile eingesetzt, damit er nicht in Logs oder Prozesslisten
       # auftaucht.
       - name: Firebase-Zugang bereitstellen
-        if: steps.umfang.outputs.ziele != ''
+        if: steps.umfang.outputs.ziele != '' || steps.umfang.outputs.hosting == 'ja'
         env:
           SCHLUESSEL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -166,6 +171,30 @@ jobs:
             # Die Firebase-CLI meldet oft nur "Failed to ...". Der eigentliche
             # Grund (z. B. fehlende Berechtigung) steht in firebase-debug.log -
             # nur die Fehlermeldungen daraus ausgeben, keine Anfragen.
+            echo "::group::Grund laut firebase-debug.log"
+            grep -hoE '"(message|status)": *"[^"]*"|HTTP Error: [0-9]+[^"]*' firebase-debug.log 2>/dev/null | sort -u | head -20 || true
+            echo "::endgroup::"
+            exit 1
+          fi
+
+      # ── WEBSEITE (Firebase Hosting) ───────────────────────────────────
+      # Eigener Schritt NACH dem Backend: Scheitert er (z. B. fehlende
+      # Berechtigung), bleiben Functions und Regeln davon unberuehrt und der
+      # Lauf wird nur gelb markiert. Was hochgeladen wird, legt firebase.json
+      # fest (hosting.ignore) - tests/hosting.test.mjs stellt sicher, dass
+      # weder Functions-Code noch Tests noch .git dabei sind.
+      - name: Webseite zu Firebase Hosting
+        if: steps.umfang.outputs.hosting == 'ja'
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/dienstkonto.json
+        run: |
+          if ! ./tests/node_modules/.bin/firebase deploy \
+            --only hosting \
+            --project fahrschule-ebc65 \
+            --non-interactive \
+            --message "Automatisch nach ${{ github.sha }}"; then
+            echo "::warning::Webseite konnte nicht zu Firebase Hosting hochgeladen werden. Grund siehe unten."
             echo "::group::Grund laut firebase-debug.log"
             grep -hoE '"(message|status)": *"[^"]*"|HTTP Error: [0-9]+[^"]*' firebase-debug.log 2>/dev/null | sort -u | head -20 || true
             echo "::endgroup::"

@@ -19,9 +19,14 @@ Deployt wird nur, was sich geändert hat:
 - `firestore.indexes.json` → `--only firestore:indexes`
 - `storage.rules` → `--only storage`
 
-Ändert sich nur die Oberfläche (`index.html`, Bilder, Tests), läuft das
-Deployen gar nicht erst an – diese Dateien gehen weiterhin allein über
-GitHub Pages.
+Die Webseite (`index.html`, Bilder usw.) geht bei **jedem** Merge zusätzlich
+zu **Firebase Hosting** (`--only hosting`, eigener Schritt). Scheitert er,
+bleiben Functions und Regeln unberührt; der Lauf zeigt nur eine Warnung.
+Was hochgeladen wird, steht in `firebase.json` → `hosting.ignore`;
+`tests/hosting.test.mjs` prüft, dass kein Functions-Code, keine Tests und
+kein `.git` dabei sind. Erreichbar unter https://fahrschule-ebc65.web.app –
+fahrsync.de zeigt erst nach dem Umzug der Domain dorthin (bis dahin
+GitHub Pages).
 
 ## Einmalige Einrichtung
 

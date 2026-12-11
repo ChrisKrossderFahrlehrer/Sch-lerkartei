@@ -1,3 +1,5 @@
+// © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten.
+// Kopieren, Veraendern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE.
 // Neue Konten nach bestaetigter E-Mail automatisch freischalten.
 //
 // Bisher wartete JEDE Neuregistrierung auf dem Warte-Bildschirm, bis der
