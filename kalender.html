@@ -3512,5 +3512,6 @@ const _navBase=window.navigate;window.navigate=function(page){_navBase(page);set
 const params=new URLSearchParams(window.location.search);
 if(params.get('schueler')&&params.get('lehrer'))showBookingPage(params.get('schueler'),params.get('lehrer'));
 </script>
+<script src="./zaehler-besuche.js" defer></script>
 </body>
 </html>
