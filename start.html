@@ -109,6 +109,12 @@
 
   /* Preise */
   .preise { margin-top: 128px; }
+  .stimmen { margin-top: 128px; }
+  .stimmen-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 32px; }
+  .stimme { margin: 0; background: var(--asphalt-hell); border: 1px solid var(--kante); border-left: 4px solid var(--gelb); border-radius: 12px; padding: 22px; }
+  .stimme blockquote { margin: 0; font-size: 1.05rem; line-height: 1.55; }
+  .stimme figcaption { margin-top: 14px; color: var(--grau); font-size: 0.9rem; }
+  .stimme figcaption b { color: var(--weiss); }
   .preise > p { color: var(--grau); margin: 14px 0 32px; max-width: 60ch; font-size: 1.1rem; }
   .tabelle-rand { overflow-x: auto; border: 1px solid var(--kante); border-radius: 18px; }
   table { width: 100%; border-collapse: collapse; min-width: 440px; }
@@ -283,6 +289,13 @@
       </div>
     </section>
 
+    <!-- Kundenstimmen: erscheint erst, wenn unten in KUNDENSTIMMEN echte
+         Zitate stehen (nur mit Einverstaendnis der Fahrschule). -->
+    <section class="stimmen" id="stimmen" aria-labelledby="stimmen-titel" hidden>
+      <h2 id="stimmen-titel" style="font-size:clamp(1.75rem,3.2vw,2.4rem)">Das sagen Fahrschulen</h2>
+      <div class="stimmen-raster" id="stimmen-raster"></div>
+    </section>
+
     <section class="preise" id="preise" aria-labelledby="preise-titel">
       <h2 id="preise-titel">Preise</h2>
       <p>14 Tage kostenlos testen, danach monatlich und monatlich kündbar. Der Preis richtet sich
@@ -388,6 +401,23 @@
   </footer>
 </div>
 <script>
+// Kundenstimmen - NUR echte Zitate mit Einverstaendnis eintragen, z.B.:
+//   { text: 'Seit FahrSync ...', name: 'Max Mustermann', fahrschule: 'Fahrschule Mustermann', ort: 'Köln' },
+// Solange die Liste leer ist, bleibt der Abschnitt unsichtbar.
+(function () {
+  var KUNDENSTIMMEN = [
+  ];
+  try {
+    if (!KUNDENSTIMMEN.length) return;
+    var esc = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    document.getElementById('stimmen-raster').innerHTML = KUNDENSTIMMEN.map(function (k) {
+      return '<figure class="stimme"><blockquote>„' + esc(k.text) + '“</blockquote><figcaption><b>' + esc(k.name) + '</b>'
+        + (k.fahrschule ? ', ' + esc(k.fahrschule) : '') + (k.ort ? ' · ' + esc(k.ort) : '') + '</figcaption></figure>';
+    }).join('');
+    document.getElementById('stimmen').hidden = false;
+  } catch (e) {}
+})();
+
 // Empfehlungslink: Code merken (gleiche Seite wie die App, also bekommt die
 // Registrierung ihn mit) und den Hinweis zeigen. Ohne localStorage bleibt
 // der Code in den Knoepfen zur Registrierung erhalten.
