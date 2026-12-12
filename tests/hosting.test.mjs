@@ -32,7 +32,7 @@ pruefe(`nichts Internes dabei${leck.length ? ': ' + leck.slice(0, 5).join(', ') 
 
 for (const pflicht of ['index.html', 'start.html', 'kalender.html', 'schueler-portal.html', 'datenschutz.html',
   'impressum.html', 'agb.html', 'avv.html', 'adk-platform.html', '404.html', 'sw.js', 'manifest.json',
-  'nachweis.js', 'zaehler-besuche.js', 'icon-192.png', 'logo/fahrsync-f.png', 'schriften/schriften.css',
+  'nachweis.js', 'schueler-import.js', 'zaehler-besuche.js', 'icon-192.png', 'logo/fahrsync-f.png', 'schriften/schriften.css',
   'vendor/qrcodejs-1.0.0.min.js', 'robots.txt', 'sitemap.xml']) {
   pruefe(`${pflicht} wird ausgeliefert`, dateien.includes(pflicht));
 }
