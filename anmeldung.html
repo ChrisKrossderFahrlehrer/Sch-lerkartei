@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- © 2026 Christopher Korting, FahrSync (fahrsync.de). Alle Rechte vorbehalten. Kopieren, Verändern und Weiterverwenden ohne schriftliche Zustimmung untersagt. Siehe LICENSE. -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anmeldung zur Fahrschule</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16191e">
+<link rel="icon" type="image/png" href="./icon-192.png?v=5">
+<link href="./schriften/schriften.css" rel="stylesheet">
+<style>
+  :root { --asphalt:#16191e; --asphalt-hell:#1e232a; --kante:#2d333c; --weiss:#eef1f4; --grau:#9ba4ae; --gruen:#7fae2e; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--asphalt); color: var(--weiss); font-family: 'Manrope', sans-serif; font-size: 1.0625rem; line-height: 1.55; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--gruen); outline-offset: 3px; border-radius: 6px; }
+  .rahmen { max-width: 640px; margin: 0 auto; padding: 0 20px; }
+  .kopf { padding: 28px 0 8px; }
+  .kopf .klein { color: var(--gruen); font-weight: 800; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  h1 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.12; margin: 6px 0 0; letter-spacing: -0.015em; }
+  .ort { color: var(--grau); margin-top: 4px; }
+  .hinweis { background: var(--asphalt-hell); border-left: 4px solid var(--gruen); border-radius: 10px; padding: 12px 14px; margin-top: 18px; white-space: pre-line; }
+  .lead { color: var(--grau); margin: 18px 0 0; }
+  form { background: var(--asphalt-hell); border: 1px solid var(--kante); border-radius: 18px; padding: 22px; display: grid; gap: 14px; margin: 22px 0 32px; }
+  label { display: grid; gap: 6px; font-weight: 700; font-size: 0.92rem; }
+  label .opt { color: var(--grau); font-weight: 500; }
+  input, select, textarea { font: inherit; font-size: 1rem; color: var(--weiss); background: var(--asphalt); border: 1.5px solid var(--kante); border-radius: 10px; padding: 12px 14px; width: 100%; }
+  input:focus, select:focus, textarea:focus { border-color: var(--gruen); outline: none; }
+  textarea { min-height: 100px; resize: vertical; }
+  .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .plzort { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; }
+  .gruppe { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grau); margin-top: 6px; }
+  .einwilligung { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 0.86rem; color: var(--grau); }
+  .einwilligung input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--gruen); }
+  .falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  button { font: inherit; font-weight: 800; font-size: 1.05rem; min-height: 54px; border: none; border-radius: 12px; background: var(--gruen); color: #16191e; cursor: pointer; }
+  button[disabled] { opacity: 0.6; cursor: wait; }
+  .meldung { border-radius: 10px; padding: 12px 14px; font-weight: 700; display: none; }
+  .meldung.fehler { display: block; background: rgba(248,81,73,0.12); color: #ffa198; border: 1px solid rgba(248,81,73,0.45); }
+  .zu, .fertig { background: var(--asphalt-hell); border: 1px solid var(--kante); border-radius: 18px; padding: 24px; margin: 22px 0 32px; }
+  .fertig { border-color: rgba(127,174,46,0.6); }
+  .fertig b { display: block; font-size: 1.3rem; margin-bottom: 6px; }
+  footer { border-top: 1px solid var(--kante); padding: 20px 0 40px; font-size: 0.85rem; color: var(--grau); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  footer img { height: 22px; width: auto; display: block; }
+  @media (max-width: 480px) { .zwei, .plzort { grid-template-columns: 1fr; } form { padding: 18px; } }
+</style>
+</head>
+<body>
+<div class="rahmen">
+  <header class="kopf">
+    <div class="klein">Online-Anmeldung</div>
+    <h1 id="fs-name">Wird geladen…</h1>
+    <div class="ort" id="fs-ort"></div>
+    <div class="hinweis" id="fs-hinweis" hidden></div>
+    <p class="lead">Melde dich hier für deinen Führerschein an. Die Fahrschule meldet sich danach bei dir, um alles Weitere zu besprechen.</p>
+  </header>
+
+  <div class="zu" id="anm-zu" hidden></div>
+
+  <div class="fertig" id="anm-fertig" hidden role="status">
+    <b>🎉 Danke für deine Anmeldung!</b>
+    Deine Angaben sind bei der Fahrschule angekommen. Sie meldet sich in den nächsten Tagen bei dir.
+  </div>
+
+  <form id="anm-form" hidden novalidate>
+    <div class="gruppe">Über dich</div>
+    <div class="zwei">
+      <label>Vorname <input name="vorname" autocomplete="given-name" maxlength="60" required></label>
+      <label>Nachname <input name="nachname" autocomplete="family-name" maxlength="60" required></label>
+    </div>
+    <label><span>Geburtsdatum <span class="opt">(optional)</span></span><input name="geburt" type="date" autocomplete="bday"></label>
+    <label>Führerscheinklasse <select name="klasse" id="anm-klasse"></select></label>
+
+    <div class="gruppe">So erreicht dich die Fahrschule</div>
+    <div class="zwei">
+      <label>E-Mail <input name="email" type="email" autocomplete="email" maxlength="120"></label>
+      <label>Telefon / WhatsApp <input name="telefon" type="tel" autocomplete="tel" maxlength="40"></label>
+    </div>
+    <div style="font-size:0.8rem;color:var(--grau);margin-top:-6px">Mindestens eins von beiden.</div>
+
+    <div class="gruppe">Anschrift <span style="text-transform:none;letter-spacing:0;font-family:'Manrope',sans-serif;font-weight:500">(optional, für den Ausbildungsnachweis)</span></div>
+    <label>Straße und Hausnummer <input name="strasse" autocomplete="street-address" maxlength="100"></label>
+    <div class="plzort">
+      <label>PLZ <input name="plz" inputmode="numeric" autocomplete="postal-code" maxlength="5"></label>
+      <label>Ort <input name="ort" autocomplete="address-level2" maxlength="60"></label>
+    </div>
+
+    <label><span>Nachricht an die Fahrschule <span class="opt">(optional)</span></span><textarea name="nachricht" maxlength="1000" placeholder="z. B. wann du Zeit hast oder ob du schon Theorie gelernt hast"></textarea></label>
+    <label class="falle" aria-hidden="true">Webseite <input name="webseite" tabindex="-1" autocomplete="off"></label>
+    <label class="einwilligung"><input type="checkbox" name="einwilligung" required>
+      <span>Ich bin einverstanden, dass die Fahrschule meine Angaben zur Bearbeitung meiner Anmeldung speichert und mich kontaktiert. Bei Minderjährigen: Ein Erziehungsberechtigter ist einverstanden. Mehr dazu in der <a href="./datenschutz.html#online-anmeldung">Datenschutzerklärung</a>.</span></label>
+    <div class="meldung" id="anm-meldung" role="status" aria-live="polite"></div>
+    <button type="submit" id="anm-senden">Anmeldung absenden</button>
+  </form>
+
+  <footer>
+    <a href="./start.html" aria-label="FahrSync"><img src="./logo/fahrsync-wortmarke.png" alt="FahrSync" width="882" height="170"></a>
+    <span>Anmeldung über FahrSync</span>
+    <a href="./impressum.html">Impressum</a>
+    <a href="./datenschutz.html">Datenschutz</a>
+  </footer>
+</div>
+<script src="./anmeldung-formular.js"></script>
+</body>
+</html>
