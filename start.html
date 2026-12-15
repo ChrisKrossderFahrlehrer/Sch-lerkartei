@@ -150,6 +150,25 @@
   .schluss .knopf.neben:hover { border-color: #16191e; }
   .schluss :focus-visible { outline-color: #16191e; }
 
+  .kontakt { margin: 0 0 96px; display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; align-items: start; }
+  .kontakt h2 { font-size: clamp(1.75rem, 3.2vw, 2.4rem); }
+  .kontakt > div > p { color: var(--grau); margin: 14px 0 0; font-size: 1.05rem; }
+  .kontakt form { background: var(--asphalt-hell); border: 1px solid var(--kante); border-radius: 18px; padding: 28px; display: grid; gap: 16px; }
+  .kontakt label { display: grid; gap: 6px; font-weight: 700; font-size: 0.92rem; }
+  .kontakt label span.opt { color: var(--grau); font-weight: 500; }
+  .kontakt input, .kontakt select, .kontakt textarea { font: inherit; font-size: 1rem; color: var(--weiss); background: var(--asphalt); border: 1.5px solid var(--kante); border-radius: 10px; padding: 12px 14px; width: 100%; box-sizing: border-box; }
+  .kontakt textarea { min-height: 130px; resize: vertical; }
+  .kontakt input:focus, .kontakt select:focus, .kontakt textarea:focus { border-color: var(--gelb); outline: none; }
+  .kontakt .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .kontakt .einwilligung { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 0.88rem; color: var(--grau); }
+  .kontakt .einwilligung input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--gelb); }
+  .kontakt .einwilligung a { color: var(--weiss); }
+  .kontakt button { justify-self: start; border: none; cursor: pointer; font: inherit; }
+  .kontakt button[disabled] { opacity: 0.6; cursor: wait; }
+  .kontakt .falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .kontakt .meldung { border-radius: 10px; padding: 12px 14px; font-weight: 700; display: none; }
+  .kontakt .meldung.ok { display: block; background: rgba(127,174,46,0.15); color: #b8e07a; border: 1px solid rgba(127,174,46,0.5); }
+  .kontakt .meldung.fehler { display: block; background: rgba(248,81,73,0.12); color: #ffa198; border: 1px solid rgba(248,81,73,0.45); }
   footer { border-top: 1px solid var(--kante); padding: 24px 0 48px; font-size: 0.92rem; color: var(--grau); display: flex; flex-wrap: wrap; gap: 4px 24px; }
   footer a, footer span { color: var(--grau); min-height: 44px; display: inline-flex; align-items: center; }
   footer a:hover { color: var(--weiss); }
@@ -166,6 +185,7 @@
     .fragen { grid-template-columns: 1fr; gap: 24px; }
     .fakten { grid-template-columns: 1fr; gap: 28px; }
     .schluss { padding: 32px 24px; }
+    .kontakt { grid-template-columns: 1fr; gap: 28px; }
   }
   @media (max-width: 520px) {
     .rahmen { padding: 0 20px; }
@@ -174,6 +194,8 @@
     .strecke::before { left: 21px; }
     .schild { left: -64px; width: 46px; height: 46px; font-size: 1.15rem; border-width: 3px; }
     .station h3 { font-size: 1.3rem; margin-top: 6px; }
+    .kontakt .zwei { grid-template-columns: 1fr; }
+    .kontakt form { padding: 20px; }
   }
 </style>
 </head>
@@ -186,6 +208,7 @@
       <a href="#ablauf">So funktioniert’s</a>
       <a href="#preise">Preise</a>
       <a href="#fragen">Fragen</a>
+      <a href="#kontakt">Kontakt</a>
     </nav>
     <a class="anmelden" href="./index.html">Anmelden</a>
   </header>
@@ -390,6 +413,41 @@
         <a class="knopf neben" href="./index.html?start=demo">Demo ansehen</a>
       </div>
     </section>
+
+    <!-- Kontaktformular: speichert die Anfrage in Firestore (kontaktanfragen,
+         Regeln: nur anlegen, nie lesen). Der Betreiber bekommt sie per Mail
+         (functions/kontakt.js) und sieht sie im SuperAdmin-Bereich. -->
+    <section class="kontakt" id="kontakt" aria-labelledby="kontakt-titel">
+      <div>
+        <h2 id="kontakt-titel">Fragen? Schreib uns.</h2>
+        <p>Ob Frage zu FahrSync, Wunsch nach einer kurzen Vorführung oder Hilfe bei der Einrichtung: Wir melden uns in der Regel innerhalb eines Werktags.</p>
+        <p>Du bist selbst Fahrlehrer? Dann sprechen wir dieselbe Sprache.</p>
+      </div>
+      <form id="kontakt-form" novalidate>
+        <div class="zwei">
+          <label>Name <input name="name" autocomplete="name" maxlength="80" required></label>
+          <label>E-Mail <input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        </div>
+        <div class="zwei">
+          <label><span>Telefon <span class="opt">(optional)</span></span><input name="telefon" type="tel" autocomplete="tel" maxlength="40"></label>
+          <label><span>Fahrschule <span class="opt">(optional)</span></span><input name="fahrschule" autocomplete="organization" maxlength="100"></label>
+        </div>
+        <label>Worum geht es?
+          <select name="art">
+            <option value="frage">Frage zu FahrSync</option>
+            <option value="demo">Vorführung oder Beratung</option>
+            <option value="hilfe">Hilfe bei der Nutzung</option>
+            <option value="sonstiges">Sonstiges</option>
+          </select>
+        </label>
+        <label>Nachricht <textarea name="nachricht" maxlength="2000" required></textarea></label>
+        <label class="falle" aria-hidden="true">Webseite <input name="webseite" tabindex="-1" autocomplete="off"></label>
+        <label class="einwilligung"><input type="checkbox" name="einwilligung" required>
+          <span>Ich bin einverstanden, dass meine Angaben zur Beantwortung meiner Anfrage gespeichert werden. Mehr dazu in der <a href="./datenschutz.html#kontaktformular">Datenschutzerklärung</a>.</span></label>
+        <div class="meldung" id="kontakt-meldung" role="status" aria-live="polite"></div>
+        <button type="submit" class="knopf haupt" id="kontakt-senden">Nachricht senden</button>
+      </form>
+    </section>
   </main>
 
   <footer>
@@ -400,6 +458,7 @@
     <a href="./avv.html">AVV</a>
   </footer>
 </div>
+<script src="./kontakt-formular.js" defer></script>
 <script>
 // Kundenstimmen - NUR echte Zitate mit Einverstaendnis eintragen, z.B.:
 //   { text: 'Seit FahrSync ...', name: 'Max Mustermann', fahrschule: 'Fahrschule Mustermann', ort: 'Köln' },

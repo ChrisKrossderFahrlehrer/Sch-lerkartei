@@ -170,6 +170,8 @@ async function smtpSenden(cfg, nachricht) {
       to: nachricht.an,
       subject: eineZeile(nachricht.betreff, 150),
       text: nachricht.text,
+      // Nur fuers Kontaktformular: "Antworten" geht an den Absender.
+      ...(nachricht.antwortAn && mailAdresseOk(nachricht.antwortAn) ? { replyTo: nachricht.antwortAn } : {}),
       headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
     });
   } finally { try { t.close(); } catch (e) { /* egal */ } }

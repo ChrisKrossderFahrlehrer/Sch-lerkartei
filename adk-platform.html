@@ -1221,6 +1221,7 @@ async function renderAnalytics() {
     };
 
     body.innerHTML = `
+      <div id="sa-kontakt"></div>
       <div id="sa-besucher"></div>
       <!-- Gesamt KPIs -->
       <div class="section-hd">📊 Plattform-Übersicht</div>
@@ -1277,10 +1278,48 @@ async function renderAnalytics() {
       </div>
     `;
     zeigeBesucher();
+    zeigeKontaktanfragen();
   } catch(e) {
     body.innerHTML = `<div style="padding:40px;text-align:center;color:var(--danger)">Fehler beim Laden: ${e.message}</div>`;
   }
 }
+
+// ── SUPERADMIN: Kontaktanfragen (Formular auf start.html) ──────────
+// Nur der Betreiber darf sie lesen (Regeln: match /kontaktanfragen/{id}).
+// Neue stehen oben und sind markiert; "Erledigt" aendert nur den Status.
+async function zeigeKontaktanfragen() {
+  const ziel = document.getElementById('sa-kontakt');
+  if (!ziel) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'kontaktanfragen'), orderBy('createdAt', 'desc')));
+    const alle = snap.docs.map(d => ({ id: d.id, ...d.data() })).slice(0, 50);
+    const neu = alle.filter(a => a.status === 'neu').length;
+    const arten = { frage: 'Frage', demo: 'Vorführung', hilfe: 'Hilfe', sonstiges: 'Sonstiges' };
+    const wann = a => { try { return a.createdAt && a.createdAt.toDate ? a.createdAt.toDate().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { return ''; } };
+    ziel.innerHTML = `
+      <div class="section-hd">📨 Kontaktanfragen ${neu ? `<span style="background:var(--danger);color:#fff;border-radius:999px;padding:1px 8px;font-size:0.68rem;margin-left:6px">${neu} neu</span>` : ''}</div>
+      ${alle.length ? alle.map(a => `
+        <div class="card" style="margin-bottom:10px;${a.status === 'neu' ? 'border-color:var(--accent)' : 'opacity:0.7'}">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+            <b>${escHtml(a.name)}</b>
+            <span style="font-size:0.7rem;color:var(--muted);white-space:nowrap">${wann(a)} · ${arten[a.art] || 'Frage'}</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted);margin:2px 0 8px">
+            <a href="mailto:${encodeURIComponent(a.email)}?subject=${encodeURIComponent('Ihre Anfrage bei FahrSync')}" style="color:var(--blue)">${escHtml(a.email)}</a>
+            ${a.telefon ? ` · <a href="tel:${escHtml(a.telefon.replace(/[^0-9+]/g, ''))}" style="color:var(--blue)">${escHtml(a.telefon)}</a>` : ''}
+            ${a.fahrschule ? ` · ${escHtml(a.fahrschule)}` : ''}
+          </div>
+          <div style="font-size:0.85rem;line-height:1.5;white-space:pre-wrap">${escHtml(a.nachricht)}</div>
+          <button onclick="kontaktStatus('${a.id}','${a.status === 'neu' ? 'erledigt' : 'neu'}')" style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 12px;font-size:0.75rem;cursor:pointer">${a.status === 'neu' ? '✓ Erledigt' : '↩ Wieder offen'}</button>
+        </div>`).join('') : '<div style="margin:0 16px 12px;font-size:0.8rem;color:var(--muted)">Noch keine Anfragen über das Kontaktformular.</div>'}`;
+  } catch (e) {
+    ziel.innerHTML = `<div style="margin:0 16px 12px;font-size:0.8rem;color:var(--muted)">📨 Kontaktanfragen konnten nicht geladen werden: ${escHtml(e.message)}</div>`;
+  }
+}
+window.kontaktStatus = async (id, status) => {
+  try { await updateDoc(doc(db, 'kontaktanfragen', id), { status }); zeigeKontaktanfragen(); }
+  catch (e) { alert('Speichern fehlgeschlagen: ' + e.message); }
+};
 
 // ── SUPERADMIN: Besucherzaehler (zaehler-besuche.js, besuche/JJJJ-MM-TT) ──
 // Nur Zahlen pro Tag - keine IP, kein Cookie. Woche und Monat sind die Summe

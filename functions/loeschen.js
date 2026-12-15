@@ -169,11 +169,14 @@ async function loescheKontoHart(uid) {
     for (const pfad of [`calendarTokens/${einUid}`, `calendarStatus/${einUid}`,
                         `kalenderUsers/${einUid}`, `bookingLinks/${einUid}`,
                         `studentSessions/${einUid}`, `mailZaehler/${einUid}`,
-                        `empfehlungen/${einUid}`]) {
+                        `empfehlungen/${einUid}`, `fahrschulProfil/${einUid}`]) {
       await db.doc(pfad).delete().catch(() => {});
     }
     // Empfehlungscode: Ohne Konto fuehrt er ins Leere - mit entfernen.
     await loescheAlle(db.collection('empfehlungsCodes').where('billingId', '==', einUid));
+    // Online-Anmeldungen an diese Fahrschule (anmeldung.html) - Daten von
+    // Interessenten, die ohne Konto niemand mehr bearbeitet.
+    await loescheAlle(db.collection('anmeldungen').where('fahrschuleId', '==', einUid));
     await loescheAlle(db.collection('fcmTokens').where('uid', '==', einUid));
     await loescheAlle(db.collection('usernames').where('uid', '==', einUid));
   }

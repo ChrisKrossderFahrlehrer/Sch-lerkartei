@@ -80,6 +80,37 @@ exports.pushNeueAnfrage = onDocumentCreated('bookingRequests/{id}', async (event
     `${r.vorname || 'Ein Schüler'} möchte ${wann || 'einen Termin'} buchen – jetzt bestätigen.`);
 });
 
+// Online-Anmeldung (anmeldung.html): Push an den Inhaber der Fahrschule.
+// Im Text nur Vorname und Klasse - auf dem Sperrbildschirm sichtbar.
+exports.pushNeueAnmeldung = onDocumentCreated('anmeldungen/{id}', async (event) => {
+  const a = event.data && event.data.data();
+  if (!a || a.status !== 'neu' || typeof a.fahrschuleId !== 'string') return;
+  const vorname = String(a.vorname || 'Jemand').slice(0, 30);
+  await pushToLehrer(a.fahrschuleId, '📝 Neue Online-Anmeldung',
+    `${vorname} möchte sich für Klasse ${String(a.klasse || 'B').slice(0, 8)} anmelden.`, 'https://fahrsync.de/index.html')
+    .catch((e) => console.warn('Anmeldung-Push:', e && e.message));
+});
+
+// Kontaktformular (start.html): Mail an den Betreiber + Push aufs Handy
+// des Betreibers. Beides unabhaengig - scheitert eins, kommt das andere.
+exports.kontaktanfrageEingang = onDocumentCreated('kontaktanfragen/{id}', async (event) => {
+  const a = event.data && event.data.data();
+  if (!a || a.status !== 'neu') return;
+  const db = getFirestore();
+  try { await require('./kontakt').kontaktanfrageMelden(db, a); }
+  catch (e) { console.warn('Kontakt-Mail:', e && e.message); }
+  try {
+    const [sa, rolle] = await Promise.all([
+      db.collection('superadmins').get(),
+      db.collection('users').where('rolle', '==', 'superadmin').get(),
+    ]);
+    const uids = [...new Set([...sa.docs.map(d => d.id), ...rolle.docs.map(d => d.id)])].slice(0, 10);
+    const name = String(a.name || 'Jemand').slice(0, 40);
+    await Promise.all(uids.map(uid => pushToLehrer(uid, '📨 Neue Kontaktanfrage',
+      `${name} hat über fahrsync.de geschrieben.`, 'https://fahrsync.de/adk-platform.html').catch(() => {})));
+  } catch (e) { console.warn('Kontakt-Push:', e && e.message); }
+});
+
 exports.pushNeueNachricht = onDocumentCreated('bookingMessages/{id}', async (event) => {
   const m = event.data && event.data.data();
   if (!m || !m.lehrerUid) return;
@@ -1425,7 +1456,7 @@ exports.taeglichesAufraeumen = onSchedule(
   async () => {
     const db = getFirestore();
     const jetzt = Date.now();
-    const bericht = { konten: 0, codes: 0, nachgetragen: 0, anonym: 0, mails: 0, resets: 0, buchungen: 0, oauth: 0 };
+    const bericht = { konten: 0, codes: 0, nachgetragen: 0, anonym: 0, mails: 0, resets: 0, buchungen: 0, oauth: 0, kontakt: 0, anmeldungen: 0 };
 
     // 1) Konten, deren 30-Tage-Frist abgelaufen ist
     try {
@@ -1478,6 +1509,19 @@ exports.taeglichesAufraeumen = onSchedule(
           db.collection(coll).where('createdAt', '<=', grenzeTimestamp));
       } catch (e) { console.error(coll + ':', e); }
     }
+    // Kontaktanfragen (Formular auf start.html): 2 Jahre, dann weg - so
+    // steht es in der Datenschutzerklaerung. createdAt ist ein Timestamp.
+    try {
+      bericht.kontakt = await loescheAlle(
+        db.collection('kontaktanfragen').where('createdAt', '<=', Timestamp.fromMillis(jetzt - 730 * TAG_MS)));
+    } catch (e) { console.error('kontaktanfragen:', e); }
+    // Online-Anmeldungen (anmeldung.html): 180 Tage - wer bis dahin nicht
+    // in die Kartei uebernommen wurde, wird es nicht mehr. Uebernommene
+    // stehen ohnehin als Schueler in der Kartei.
+    try {
+      bericht.anmeldungen = await loescheAlle(
+        db.collection('anmeldungen').where('createdAt', '<=', Timestamp.fromMillis(jetzt - 180 * TAG_MS)));
+    } catch (e) { console.error('anmeldungen:', e); }
     // 4) Anonyme Sitzungen des Schueler-Portals. Jeder Portalbesuch legt ein
     // Anmeldekonto an; bisher wurde nie eines entfernt. 60 Tage ohne jede
     // Aktivitaet - geprueft wird die letzte Anmeldung, nicht das Anlegedatum,

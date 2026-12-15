@@ -1955,6 +1955,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       Die Datenbank (Cloud Firestore) wird ausschließlich in Frankfurt am Main (EU, Region europe-west3) betrieben; hierfür findet keine Übermittlung in Drittländer statt. Die Nutzer-Anmeldung (Firebase Authentication) läuft technisch über die globale Infrastruktur des Anbieters Google, die auch außerhalb der EU (u.a. in den USA) verarbeiten kann. Diese Übermittlung ist über die EU-Standardvertragsklauseln (Art. 46 DSGVO) im Rahmen der Google-Auftragsverarbeitungsbedingungen abgesichert. Eine Weitergabe an unbefugte Dritte erfolgt nicht.<br><br>
       Die Webseiten der App (fahrsync.de) werden über GitHub Pages bereitgestellt, einen Dienst der GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA. Beim Aufruf verarbeitet GitHub die technisch notwendigen Verbindungsdaten – insbesondere IP-Adresse, Datum und Uhrzeit sowie die abgerufene Datei –, um die Seiten auszuliefern und den Dienst gegen Angriffe abzusichern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und zuverlässigen Bereitstellung). Dabei kann eine Übermittlung in die USA stattfinden; GitHub ist unter dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO). Über GitHub werden ausschließlich die Programmdateien der App ausgeliefert – Schüler- und Karteidaten liegen nicht bei GitHub, sondern in der oben genannten Datenbank. Schriftarten werden von fahrsync.de selbst ausgeliefert, nicht von Servern Dritter; die Firebase-Programmbibliothek wird von Servern der Google Ireland Ltd. geladen (siehe oben).<br><br>
       <u>Besucherzählung ohne Cookies:</u> Um zu erfahren, wie viele Menschen unsere Seiten aufrufen, zählen wir Seitenaufrufe. Dabei wird pro Tag nur eine Zahl um eins erhöht – getrennt nach aufgerufener Seite (Startseite, App, Schüler-Portal, Buchungsseite) und grober Herkunft (z.B. direkt, Suchmaschine, Instagram, Facebook, Empfehlungslink, Flyer). Es werden <strong>keine Cookies</strong> gesetzt, nichts auf Ihrem Gerät gespeichert oder ausgelesen und weder IP-Adresse noch Geräte-Kennung oder andere personenbezogene Daten gespeichert; ein Bezug zu einzelnen Personen ist nicht möglich. Für die Übermittlung der Zählung an unsere Datenbank (Cloud Firestore, Frankfurt am Main, siehe oben) wird technisch bedingt eine Verbindung zu Servern der Google Ireland Ltd. aufgebaut, wobei Ihre IP-Adresse ausschließlich zur Herstellung dieser Verbindung verarbeitet wird. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer datensparsamen Reichweitenmessung unseres Angebots).<br><br>
+      <u id="kontaktformular">Kontaktformular:</u> Wenn Sie uns über das Kontaktformular auf fahrsync.de schreiben, speichern wir Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht und – falls angegeben – Telefonnummer und Fahrschule in unserer Datenbank (Cloud Firestore, Frankfurt am Main) und leiten die Anfrage per E-Mail an uns weiter. Wir nutzen die Angaben ausschließlich, um Ihre Anfrage zu beantworten. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) bzw. bei Fragen zu einem Vertrag Art. 6 Abs. 1 lit. b DSGVO. Die Anfragen werden nach spätestens 2 Jahren automatisch gelöscht; auf Wunsch auch früher. Die Einwilligung können Sie jederzeit per E-Mail widerrufen.<br><br>
+      <u id="online-anmeldung">Online-Anmeldung bei einer Fahrschule:</u> Fahrschulen können über FahrSync ein Anmeldeformular anbieten (fahrsync.de/anmeldung.html). Die dort eingegebenen Daten (Name, Kontaktdaten, Geburtsdatum, Anschrift, gewünschte Klasse, Nachricht) erhält ausschließlich die jeweilige Fahrschule; sie ist dafür Verantwortliche im Sinne der DSGVO, FahrSync verarbeitet die Daten in ihrem Auftrag (Art. 28 DSGVO). Anmeldungen, die nicht in die Schülerkartei übernommen werden, werden nach 180 Tagen automatisch gelöscht.<br><br>
 
       <strong style="color:var(--text)">5. Google-Kalender-Anbindung (optionales Zusatzmodul)</strong><br>
       Fahrlehrer können optional ihren persönlichen Google-Kalender mit FahrSync verbinden. Dabei fordert FahrSync ausschließlich die Berechtigung <em>„Google Kalenderereignisse verwalten"</em> (Scope: <code>calendar.events</code>) an — bewusst den engstmöglichen Umfang, der für die Funktion nötig ist; auf E-Mails, Kontakte oder andere Google-Dienste wird nicht zugegriffen.<br><br>
@@ -2033,6 +2035,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
           style="display:none;background:var(--accent);border:none;border-radius:8px;
                  color:#0d1117;font-size:0.68rem;font-weight:800;padding:5px 9px;cursor:pointer;
                  white-space:nowrap">⭐ Pro</button>
+        <button class="btn-icon-sm" onclick="openMeinTag()" title="Mein Tag: heutige Fahrstunden" id="btn-mein-tag" aria-label="Mein Tag öffnen">☀️</button>
         <button class="btn-icon-sm" onclick="openKalender()" title="Kalender" id="btn-kalender" aria-label="Kalender öffnen" style="display:none">📅</button>
         <button class="btn-icon-sm" onclick="openSettings()" title="Einstellungen" id="btn-settings-header" aria-label="Einstellungen öffnen">⚙️</button>
         <button class="btn-icon-sm" onclick="doLogout()" id="user-btn" title="Abmelden" aria-label="Abmelden">⏻</button>
@@ -2076,6 +2079,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     </select>
   </div>
   <div id="start-check" style="display:none"></div>
+  <div id="anmeldungen-hinweis" style="display:none"></div>
   <div id="abc-bar" class="abc-bar" style="display:none"></div>
   <div class="student-scroll" id="student-list">
     <div class="empty-state" id="initial-empty-state"><div class="ei">🚗</div><p>Noch keine Schüler angelegt.</p></div>
@@ -2475,7 +2479,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 
       <!-- Notiz -->
       <div class="form-group">
-        <label class="form-label" id="proto-notiz-label">Notiz zur Stunde (optional)</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <label class="form-label" id="proto-notiz-label" for="inp-proto-notiz" style="margin:0">Notiz zur Stunde (optional)</label>
+          <button type="button" id="btn-diktat" onclick="diktatUmschalten()" style="display:none;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:6px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap">🎤 Sprechen</button>
+        </div>
+        <div id="diktat-hinweis" style="display:none;font-size:0.72rem;color:var(--muted);margin:6px 0 4px;line-height:1.4"></div>
         <textarea class="notes-textarea" id="inp-proto-notiz"
           placeholder="Was lief gut? Was muss nächste Stunde geübt werden?…"
           style="height:80px"></textarea>
@@ -2583,6 +2591,67 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <button class="btn-sheet-cancel" onclick="document.getElementById('empfehlung-modal').classList.remove('open')" style="margin-top:16px">Schließen</button>
   </div>
 </div>
+<!-- ONLINE-ANMELDUNG & GOOGLE-BEWERTUNG (oeffentliches Profil: fahrschulProfil/{uid}) -->
+<div class="modal-overlay" id="fsprofil-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="sheet-title" style="margin:0">🌐 Neue Schüler &amp; Bewertungen</div>
+      <button class="btn-icon-sm" aria-label="Schließen" onclick="document.getElementById('fsprofil-modal').classList.remove('open')">✕</button>
+    </div>
+    <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:14px">
+      Mit deinem Anmeldelink melden sich neue Fahrschüler selbst an – für Webseite, Instagram, WhatsApp oder als QR-Code im Büro.
+      Die Anmeldungen landen hier in der App und lassen sich mit einem Tipp in die Kartei übernehmen.
+    </div>
+    <div class="form-group"><label class="form-label">Name der Fahrschule (öffentlich sichtbar)</label><input class="form-input" id="fsp-name" maxlength="100" placeholder="z. B. Fahrschule Mustermann"></div>
+    <div class="form-group"><label class="form-label">Ort (optional)</label><input class="form-input" id="fsp-ort" maxlength="60" placeholder="z. B. Köln"></div>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:0.9rem;margin:4px 0 12px;cursor:pointer">
+      <input type="checkbox" id="fsp-aktiv" style="width:22px;height:22px;accent-color:var(--accent)"> Online-Anmeldung ist geöffnet
+    </label>
+    <div class="form-group"><label class="form-label">Angebotene Klassen</label><div id="fsp-klassen" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+    <div class="form-group"><label class="form-label">Hinweis auf der Anmeldeseite (optional)</label><textarea class="form-input" id="fsp-hinweis" maxlength="300" rows="2" placeholder="z. B. Theorieunterricht immer Di und Do um 18 Uhr"></textarea></div>
+    <div class="form-group">
+      <label class="form-label">Link zu deiner Google-Bewertung (optional)</label>
+      <input class="form-input" id="fsp-bewertung" maxlength="300" inputmode="url" autocapitalize="none" placeholder="https://g.page/r/…/review">
+      <div style="font-size:0.72rem;color:var(--muted);line-height:1.5;margin-top:6px">So findest du ihn: In Google nach deiner Fahrschule suchen → „Rezensionen anfordern“ bzw. „Bewertungen erhalten“ → Link kopieren. Schüler, die bestanden haben, sehen dann im Portal einen Knopf „Fahrschule bewerten“.</div>
+    </div>
+    <div id="fsp-status" style="font-size:0.8rem;min-height:18px;text-align:center;margin-bottom:8px"></div>
+    <button class="btn-main" onclick="speichereFsProfil()" style="margin-bottom:14px">💾 Speichern</button>
+    <div id="fsp-link-bereich" style="display:none;background:var(--surface2);border-radius:12px;padding:14px">
+      <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px">Dein Anmeldelink</div>
+      <div id="fsp-link" style="font-family:monospace;font-size:0.75rem;word-break:break-all;color:var(--accent);margin-bottom:10px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-sheet-cancel" style="flex:1;min-width:120px;margin:0" onclick="fsLinkKopieren()">📋 Kopieren</button>
+        <button class="btn-sheet-cancel" style="flex:1;min-width:120px;margin:0" onclick="fsLinkTeilen()">📤 Teilen</button>
+        <button class="btn-sheet-cancel" style="flex:1;min-width:120px;margin:0" onclick="window.open(document.getElementById('fsp-link').textContent,'_blank','noopener')">👀 Ansehen</button>
+      </div>
+      <div id="fsp-qr" style="background:#fff;border-radius:10px;padding:12px;width:max-content;margin:12px auto 0"></div>
+      <div style="font-size:0.7rem;color:var(--muted);text-align:center;margin-top:6px">QR-Code zum Ausdrucken oder als Bildschirmfoto</div>
+    </div>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('fsprofil-modal').classList.remove('open')" style="margin-top:14px">Schließen</button>
+  </div>
+</div>
+<!-- MEIN TAG: heutige Fahrstunden mit dem, was zuletzt nicht gut lief -->
+<div class="modal-overlay" id="meintag-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <div class="sheet-title" style="margin:0">☀️ Mein Tag</div>
+      <button class="btn-icon-sm" aria-label="Schließen" onclick="document.getElementById('meintag-modal').classList.remove('open')">✕</button>
+    </div>
+    <div id="meintag-datum" style="font-size:0.78rem;color:var(--muted);margin-bottom:12px"></div>
+    <div id="meintag-liste"></div>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('meintag-modal').classList.remove('open')" style="margin-top:14px">Schließen</button>
+  </div>
+</div>
+<div class="modal-overlay" id="anmeldungen-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="sheet-title" style="margin:0">📥 Online-Anmeldungen</div>
+      <button class="btn-icon-sm" aria-label="Schließen" onclick="document.getElementById('anmeldungen-modal').classList.remove('open')">✕</button>
+    </div>
+    <div id="anmeldungen-liste"></div>
+    <button class="btn-sheet-cancel" onclick="document.getElementById('anmeldungen-modal').classList.remove('open')" style="margin-top:14px">Schließen</button>
+  </div>
+</div>
 <div class="modal-overlay" id="invite-modal" onclick="closeModal(event)">
   <div class="modal-sheet">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
@@ -2634,6 +2703,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         <button class="btn-sheet-cancel" id="btn-abo-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');aboVerwaltenOeffnen()">💳 Abo verwalten &amp; kündigen</button>
         <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openMeineRechnungen()" style="background:var(--surface2);margin-bottom:8px">🧾 Meine Rechnungen</button>
         <button class="btn-sheet-cancel" id="btn-invite-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openInviteModal()">👥 Fahrlehrer einladen</button>
+      </div>
+    </details>
+    <details class="einst-gruppe" id="einst-gewinnen" style="display:none">
+      <summary>🌐 Neue Schüler &amp; Bewertungen</summary>
+      <div class="einst-inhalt">
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openFsProfil()" style="background:var(--surface2);margin-bottom:8px">📝 Online-Anmeldung &amp; Google-Bewertung einrichten</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openAnmeldungen()" style="background:var(--surface2);margin-bottom:8px">📥 Eingegangene Anmeldungen</button>
       </div>
     </details>
     <details class="einst-gruppe">
@@ -3473,6 +3549,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL, listAll, deleteObject } f
 // Amtlicher Ausbildungsnachweis und Druckansicht: gemeinsam mit dem Kalender.
 import { AN_KATEGORIEN, nachweisHtml, zeigeDruckansicht } from "./nachweis.js";
 import { listeLesen, VORLAGE_CSV, IMPORT_MAX } from "./schueler-import.js";
+import { erkenneMaengel, notizAnhaengen } from "./diktat.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD490kLzTOq3h3VdQ9ZqWZd_aXcDRfxBOs",
@@ -5185,6 +5262,8 @@ function updateAboUI() {
   if (aboBtn) aboBtn.style.display = window.__billingOwner ? 'block' : 'none';
   const empfBtn = document.getElementById('btn-empfehlung-settings');
   if (empfBtn) empfBtn.style.display = window.__billingOwner ? 'block' : 'none';
+  const gewinnen = document.getElementById('einst-gewinnen');
+  if (gewinnen) gewinnen.style.display = (window.__billingOwner && !window.__DEMO) ? 'block' : 'none';
   const stand = document.getElementById('abo-kuendigung-stand');
   if (stand) {
     if (window.__aboEndetAm) {
@@ -6081,6 +6160,8 @@ function listenStudents() {
   });
 
   function verarbeiteSchueler() {
+    if (!window.__fsProfilGeladen) { window.__fsProfilGeladen = true;
+      ladeFsProfil(); setTimeout(ladeAnmeldungen, 1500); setTimeout(() => { if (!window.__anmeldungen.length) ladeAnmeldungen(); }, 8000); }
     if (!window.__snapResyncKick && students.length) { window.__snapResyncKick = true;
       setTimeout(resyncPortalSnapshotsV2, 1200);
       setTimeout(raeumeEntfernteThemenAuf, 2400); }
@@ -9284,7 +9365,7 @@ async function neuenSchuelerAnlegen(d, neueNr) {
     try {
       await dbAdd(collection(db,'schueler'),{
         fname: vn, lname: nn,
-        email: '', tel: '',
+        email: d.email || '', tel: d.telefon || '',
         lehrerUid: currentUser.uid,
         maxFahrstunden: 0, maxAktiveTermine: 0, bookedCount: 0,
         ...(neuRef && neuRef.id ? { adkStudentId: neuRef.id } : {}),
@@ -9370,6 +9451,295 @@ window.importPruefen = () => {
   document.getElementById('import-schritt1').style.display = 'none';
   document.getElementById('import-schritt2').style.display = '';
 };
+// ── PROTOKOLL PER SPRACHE ──────────────────────────────────────────
+// Spracherkennung des Browsers (Chrome, Safari ab iOS 14.5). Der Text kommt
+// in die Notiz; passende Maengel werden nur markiert, wenn Uebungsbedarf
+// dabei genannt wurde (diktat.js). Gespeichert wird erst mit "Speichern" -
+// wie bei der Eingabe von Hand. Ohne Unterstuetzung bleibt der Knopf weg.
+const __Erkennung = window.SpeechRecognition || window.webkitSpeechRecognition;
+let __diktat = null;
+function diktatKnopfZeigen() {
+  const b = document.getElementById('btn-diktat');
+  if (b) b.style.display = __Erkennung ? 'inline-block' : 'none';
+}
+window.diktatUmschalten = () => {
+  if (!__Erkennung) return;
+  const knopf = document.getElementById('btn-diktat');
+  const hinweis = document.getElementById('diktat-hinweis');
+  if (__diktat) { try { __diktat.stop(); } catch (e) {} return; }
+  const r = new __Erkennung();
+  r.lang = 'de-DE'; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
+  __diktat = r;
+  knopf.textContent = '⏹ Stopp'; knopf.style.borderColor = 'var(--danger)'; knopf.style.color = 'var(--danger)';
+  hinweis.style.display = 'block'; hinweis.textContent = 'Ich höre zu… z. B. „Abbiegen gut, Schulterblick vergessen, Einparken nochmal üben“';
+  r.onresult = (ev) => {
+    const text = Array.from(ev.results).map(x => x[0] && x[0].transcript).filter(Boolean).join(' ').trim();
+    if (!text) return;
+    const feld = document.getElementById('inp-proto-notiz');
+    feld.value = notizAnhaengen(feld.value, text);
+    const chips = [...document.querySelectorAll('.mangel-chip')];
+    const neu = erkenneMaengel(text, chips.map(c => c.dataset.m));
+    const markiert = [];
+    for (const c of chips) {
+      if (neu.includes(c.dataset.m) && !c.classList.contains('selected')) { toggleMangel(c); markiert.push(c.dataset.m); }
+    }
+    hinweis.textContent = markiert.length ? 'Markiert: ' + markiert.join(', ') + ' – bitte kurz prüfen.' : 'Text übernommen. Keine Mängel erkannt – bei Bedarf antippen.';
+  };
+  r.onerror = (ev) => {
+    const grund = ev && ev.error;
+    hinweis.style.display = 'block';
+    hinweis.textContent = grund === 'not-allowed' || grund === 'service-not-allowed'
+      ? 'Bitte erlaube den Zugriff aufs Mikrofon (Browser-Einstellungen).'
+      : grund === 'no-speech' ? 'Nichts gehört – nochmal versuchen.' : 'Spracheingabe gerade nicht möglich.';
+  };
+  r.onend = () => {
+    __diktat = null;
+    knopf.textContent = '🎤 Sprechen'; knopf.style.borderColor = 'var(--border)'; knopf.style.color = 'var(--text)';
+  };
+  try { r.start(); } catch (e) { r.onend(); }
+};
+
+// ── MEIN TAG ────────────────────────────────────────────────────────
+// Heutige Fahrstunden aus zwei Quellen: Kalender-Termine (falls das Modul
+// aktiv ist, siehe ladeHeutigeTermine) und im Portal geplante Stunden
+// (accessCodes.plannedLessons). Zu jedem Schueler: was in der letzten
+// Stunde notiert wurde (Maengel, Notiz) und welche Pflichtfahrten fehlen.
+// Liest nur - es wird nichts gespeichert.
+window.openMeinTag = async () => {
+  document.getElementById('meintag-modal').classList.add('open');
+  const box = document.getElementById('meintag-liste');
+  const heute = heuteLokal();
+  document.getElementById('meintag-datum').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  box.innerHTML = '<div style="color:var(--muted);font-size:0.85rem">Wird geladen…</div>';
+  const eintraege = new Map(); // adkId -> { zeit, name, ort }
+  try {
+    if (currentUser && currentUser._kalenderAktiv) {
+      if (!window.__heuteTermine) await ladeHeutigeTermine();
+      for (const t of (window.__heuteTermine || [])) {
+        const zeit = t.startTime.toDate().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        const key = t._adkId || ('kal-' + t.id);
+        if (!eintraege.has(key)) eintraege.set(key, { adkId: t._adkId, zeit, name: t._name });
+      }
+    }
+  } catch (e) { console.warn('Mein Tag (Kalender):', e); }
+  try {
+    if (!window.__DEMO) {
+      const cs = await getDocs(query(collection(db, 'accessCodes'), where('teacherUid', '==', currentUser.uid)));
+      for (const d of cs.docs) {
+        const c = d.data();
+        for (const l of (c.plannedLessons || [])) {
+          if (!l || l.datum !== heute || l.status === 'abgesagt') continue;
+          const st = getStudent(c.studentId);
+          if (!st || istGeloescht(st)) continue;
+          const alt = eintraege.get(c.studentId);
+          if (!alt) eintraege.set(c.studentId, { adkId: c.studentId, zeit: l.uhrzeit || '', name: `${st.vorname} ${st.nachname}`, ort: l.ort || '' });
+          else if (!alt.ort && l.ort) alt.ort = l.ort;
+        }
+      }
+    }
+  } catch (e) { console.warn('Mein Tag (Portal):', e); }
+  const liste = [...eintraege.values()].sort((a, b) => String(a.zeit || '99').localeCompare(String(b.zeit || '99')));
+  if (!liste.length) {
+    box.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-size:0.85rem;line-height:1.6">📅 Für heute sind keine Fahrstunden geplant.<br>'
+      + '<span style="font-size:0.75rem">Hier erscheinen gebuchte Kalender-Termine und Fahrstunden, die du in der Akte unter ⚙️ → „Fahrstunde planen“ einträgst.</span></div>';
+    return;
+  }
+  // Letzte gefahrene Stunde je Schueler (nur eigene Eintraege - wie ueberall)
+  await Promise.all(liste.filter(e => e.adkId).map(async (e) => {
+    try {
+      const ps = await getDocs(query(collection(db, 'protokoll'), where('studentId', '==', e.adkId), where('uid', '==', currentUser.uid)));
+      const letzte = ps.docs.map(d => d.data()).filter(p => p.typ !== 'planung').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+      e.letzte = letzte || null;
+    } catch (err) { e.letzte = null; }
+  }));
+  box.innerHTML = liste.map(e => {
+    const st = e.adkId ? getStudent(e.adkId) : null;
+    let ampel = null; try { ampel = st ? pruefungsAmpel(st) : null; } catch (err) {}
+    const l = e.letzte;
+    const maengel = (l && l.maengel) || [];
+    const offen = ampel ? (ampel.offen || []).slice(0, 3) : [];
+    return `<div class="card" style="margin:0 0 10px;padding:14px;${st ? 'cursor:pointer' : ''}" ${st ? `onclick="document.getElementById('meintag-modal').classList.remove('open');openDetail('${e.adkId}')"` : ''}>
+      <div style="display:flex;gap:10px;align-items:baseline">
+        <span style="font-weight:800;color:var(--accent);min-width:44px">${escHtml(e.zeit || '–')}</span>
+        <b style="flex:1">${escHtml(e.name || 'Schüler')}</b>
+        ${st ? `<span style="font-size:0.72rem;color:var(--muted)">${st.fahrstunden || 0} Std.</span>` : ''}
+      </div>
+      ${e.ort ? `<div style="font-size:0.75rem;color:var(--muted);margin:2px 0 0 54px">📍 ${escHtml(e.ort)}</div>` : ''}
+      <div style="margin:8px 0 0 54px;font-size:0.8rem;line-height:1.5">
+        ${!st ? '<span style="color:var(--muted)">Keine passende Kartei gefunden.</span>'
+          : !l ? '<span style="color:var(--muted)">Erste Fahrstunde – noch kein Protokoll.</span>'
+          : `<div style="color:var(--muted);font-size:0.72rem;margin-bottom:4px">Letzte Stunde ${escHtml(String(l.datum || '').split('-').reverse().join('.'))}${l.sterne ? ' · ' + '★'.repeat(l.sterne) : ''}</div>`
+            + (maengel.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${maengel.slice(0, 6).map(m => `<span style="background:rgba(248,81,73,0.12);color:var(--danger);border:1px solid rgba(248,81,73,0.3);border-radius:6px;padding:1px 7px;font-size:0.7rem">${escHtml(m)}</span>`).join('')}</div>` : '<span style="color:var(--accent2)">Keine Mängel notiert ✓</span>')
+            + (l.notiz ? `<div style="margin-top:4px;color:var(--text)">📝 ${escHtml(String(l.notiz).slice(0, 160))}</div>` : '')}
+        ${offen.length ? `<div style="margin-top:6px;font-size:0.72rem;color:var(--warn)">Noch offen: ${offen.map(o => escHtml(String(o))).join(', ')}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+};
+
+// ── OEFFENTLICHES PROFIL + ONLINE-ANMELDUNG ────────────────────────
+// fahrschulProfil/{fahrschuleId}: oeffentlich lesbar (Anmeldeseite, Name
+// und Bewertungslink fuers Schueler-Portal). Schreiben darf nur der Inhaber
+// (Fahrschul-ID = seine UID). anmeldungen: nur der Inhaber liest sie.
+window.__fsProfil = null;
+window.__anmeldungen = [];
+const FSP_KLASSEN = ['B', 'B-Auto', 'B197', 'BE', 'A'];
+function fsProfilId() { return (currentUser && (currentUser._fahrschuleId || currentUser.uid)) || null; }
+function anmeldeLink() { return 'https://fahrsync.de/anmeldung.html?fs=' + encodeURIComponent(currentUser.uid); }
+async function ladeFsProfil() {
+  if (window.__DEMO) return;
+  const id = fsProfilId(); if (!id) return;
+  try {
+    const d = await getDoc(doc(db, 'fahrschulProfil', id));
+    window.__fsProfil = d.exists() ? d.data() : null;
+  } catch (e) { console.warn('fahrschulProfil:', e); }
+}
+async function ladeAnmeldungen() {
+  if (window.__DEMO || !window.__billingOwner || !currentUser) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'anmeldungen'), where('fahrschuleId', '==', currentUser.uid)));
+    window.__anmeldungen = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0)));
+  } catch (e) { console.warn('anmeldungen:', e); }
+  anmeldungenHinweis();
+}
+function anmeldungenHinweis() {
+  const box = document.getElementById('anmeldungen-hinweis'); if (!box) return;
+  const neu = (window.__anmeldungen || []).filter(a => a.status === 'neu').length;
+  if (!neu) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'block';
+  box.innerHTML = '<button type="button" onclick="openAnmeldungen()" class="card" style="display:flex;width:calc(100% - 24px);margin:10px 12px 4px;padding:14px;gap:12px;align-items:center;border:1px solid var(--accent);cursor:pointer;text-align:left;font:inherit;color:var(--text)">'
+    + '<span style="font-size:1.5rem">📝</span><span style="flex:1"><b>' + neu + (neu === 1 ? ' neue Online-Anmeldung' : ' neue Online-Anmeldungen') + '</b>'
+    + '<span style="display:block;font-size:0.75rem;color:var(--muted)">Antippen zum Ansehen und Übernehmen</span></span><span style="color:var(--accent);font-weight:800">›</span></button>';
+}
+window.openFsProfil = async () => {
+  document.getElementById('fsprofil-modal').classList.add('open');
+  document.getElementById('fsp-status').textContent = '';
+  await ladeFsProfil();
+  const p = window.__fsProfil || {};
+  document.getElementById('fsp-name').value = p.name || currentUser._fsName || '';
+  document.getElementById('fsp-ort').value = p.ort || (window.__fsAdresse && window.__fsAdresse.ort) || '';
+  document.getElementById('fsp-aktiv').checked = !!p.anmeldungAktiv;
+  document.getElementById('fsp-hinweis').value = p.hinweis || '';
+  document.getElementById('fsp-bewertung').value = p.bewertungLink || '';
+  const gewaehlt = (p.klassen && p.klassen.length) ? p.klassen : ['B', 'B-Auto', 'B197'];
+  document.getElementById('fsp-klassen').innerHTML = FSP_KLASSEN.map(k =>
+    `<label style="display:flex;gap:6px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.8rem;cursor:pointer">
+      <input type="checkbox" value="${k}" ${gewaehlt.includes(k) ? 'checked' : ''} style="accent-color:var(--accent)"> ${escHtml(ZIEL_KLASSEN_NAME[k] || k)}</label>`).join('');
+  fsLinkZeigen();
+};
+function fsLinkZeigen() {
+  const bereich = document.getElementById('fsp-link-bereich');
+  const p = window.__fsProfil;
+  if (!p || !p.anmeldungAktiv) { bereich.style.display = 'none'; return; }
+  bereich.style.display = 'block';
+  const link = anmeldeLink();
+  document.getElementById('fsp-link').textContent = link;
+  const qr = document.getElementById('fsp-qr');
+  qr.innerHTML = '';
+  try { if (window.QRCode) new QRCode(qr, { text: link, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+}
+window.speichereFsProfil = async () => {
+  const st = document.getElementById('fsp-status');
+  const name = document.getElementById('fsp-name').value.trim().replace(/\s+/g, ' ').slice(0, 100);
+  const bewertungLink = document.getElementById('fsp-bewertung').value.trim();
+  const klassen = [...document.querySelectorAll('#fsp-klassen input:checked')].map(i => i.value).filter(k => FSP_KLASSEN.includes(k));
+  if (!name) { st.innerHTML = '<span style="color:var(--danger)">Bitte den Namen der Fahrschule eintragen.</span>'; return; }
+  if (bewertungLink && !/^https:\/\/\S+$/.test(bewertungLink)) { st.innerHTML = '<span style="color:var(--danger)">Der Bewertungslink muss mit https:// beginnen.</span>'; return; }
+  if (document.getElementById('fsp-aktiv').checked && !klassen.length) { st.innerHTML = '<span style="color:var(--danger)">Bitte mindestens eine Klasse auswählen.</span>'; return; }
+  const daten = {
+    name, ort: document.getElementById('fsp-ort').value.trim().slice(0, 60),
+    anmeldungAktiv: document.getElementById('fsp-aktiv').checked,
+    klassen, bewertungLink: bewertungLink.slice(0, 300),
+    hinweis: document.getElementById('fsp-hinweis').value.trim().slice(0, 300),
+    geaendertAm: Date.now(),
+  };
+  try {
+    await setDoc(doc(db, 'fahrschulProfil', currentUser.uid), daten);
+    window.__fsProfil = daten;
+    st.innerHTML = '<span style="color:var(--accent2)">✓ Gespeichert</span>';
+    fsLinkZeigen();
+  } catch (e) { console.warn('fahrschulProfil speichern:', e); st.innerHTML = '<span style="color:var(--danger)">Speichern fehlgeschlagen. Bitte erneut versuchen.</span>'; }
+};
+window.fsLinkKopieren = async () => {
+  try { await navigator.clipboard.writeText(anmeldeLink()); toast('📋 Anmeldelink kopiert'); }
+  catch (e) { prompt('Zum Kopieren:', anmeldeLink()); }
+};
+window.fsLinkTeilen = async () => {
+  const text = 'Hier kannst du dich online bei ' + ((window.__fsProfil && window.__fsProfil.name) || 'unserer Fahrschule') + ' anmelden:';
+  try { await navigator.share({ title: 'Anmeldung', text, url: anmeldeLink() }); }
+  catch (e) { if (e && e.name !== 'AbortError') fsLinkKopieren(); }
+};
+window.openAnmeldungen = async () => {
+  document.getElementById('anmeldungen-modal').classList.add('open');
+  const box = document.getElementById('anmeldungen-liste');
+  box.innerHTML = '<div style="color:var(--muted);font-size:0.85rem">Wird geladen…</div>';
+  await ladeAnmeldungen();
+  anmeldungenZeichnen();
+};
+function anmeldungenZeichnen() {
+  const box = document.getElementById('anmeldungen-liste'); if (!box) return;
+  const liste = (window.__anmeldungen || []).filter(a => a.status === 'neu');
+  const erledigt = (window.__anmeldungen || []).filter(a => a.status !== 'neu').length;
+  if (!liste.length) {
+    box.innerHTML = '<div style="text-align:center;padding:18px;color:var(--muted);font-size:0.85rem">Keine offenen Anmeldungen.'
+      + (window.__fsProfil && window.__fsProfil.anmeldungAktiv ? '' : '<br><br>Tipp: Unter ⚙️ → „Neue Schüler &amp; Bewertungen“ schaltest du deinen Anmeldelink frei.') + '</div>'
+      + (erledigt ? `<div style="font-size:0.72rem;color:var(--muted);text-align:center">${erledigt} bereits bearbeitet</div>` : '');
+    return;
+  }
+  const wann = a => { try { return a.createdAt.toDate().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }); } catch (e) { return ''; } };
+  box.innerHTML = liste.map(a => `<div class="card" style="margin:0 0 10px;padding:14px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+        <b>${escHtml(a.vorname)} ${escHtml(a.nachname)}</b>
+        <span style="font-size:0.7rem;color:var(--muted)">${wann(a)}</span>
+      </div>
+      <div style="font-size:0.8rem;color:var(--muted);line-height:1.6;margin-top:4px">
+        ${escHtml(ZIEL_KLASSEN_NAME[a.klasse] || a.klasse)}${a.geburt ? ' · geb. ' + a.geburt.split('-').reverse().join('.') : ''}<br>
+        ${a.telefon ? `📞 <a href="tel:${escHtml(a.telefon.replace(/[^0-9+]/g, ''))}" style="color:var(--accent)">${escHtml(a.telefon)}</a> ` : ''}${a.email ? `✉️ <a href="mailto:${escHtml(a.email)}" style="color:var(--accent)">${escHtml(a.email)}</a>` : ''}
+        ${(a.strasse || a.ort) ? `<br>📍 ${escHtml([a.strasse, [a.plz, a.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '))}` : ''}
+      </div>
+      ${a.nachricht ? `<div style="font-size:0.82rem;background:var(--surface2);border-radius:8px;padding:8px 10px;margin-top:8px;white-space:pre-wrap">${escHtml(a.nachricht)}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn-sheet-cancel" style="flex:1;margin:0" onclick="anmeldungAblehnen('${a.id}')">Ablehnen</button>
+        <button class="btn-sheet-ok" style="flex:2;margin:0" onclick="anmeldungUebernehmen('${a.id}')">➕ In Kartei übernehmen</button>
+      </div>
+    </div>`).join('');
+}
+let __anmUebernahmeLaeuft = false;
+window.anmeldungUebernehmen = async (id) => {
+  if (__anmUebernahmeLaeuft) return;
+  const a = (window.__anmeldungen || []).find(x => x.id === id); if (!a) return;
+  const gleich = (students || []).find(st => !istGeloescht(st)
+    && (st.vorname || '').trim().toLowerCase() === a.vorname.trim().toLowerCase()
+    && (st.nachname || '').trim().toLowerCase() === a.nachname.trim().toLowerCase());
+  if (gleich && !confirm(`${a.vorname} ${a.nachname} gibt es schon in der Kartei. Trotzdem neu anlegen?`)) return;
+  __anmUebernahmeLaeuft = true;
+  try {
+    const klasse = FSP_KLASSEN.includes(a.klasse) ? a.klasse : 'B';
+    const maxNr = (students || []).reduce((max, st) => Math.max(max, st.schuelerNr || 0), 0);
+    const ref = await neuenSchuelerAnlegen({
+      vorname: a.vorname, nachname: a.nachname, geburt: a.geburt || '',
+      strasse: a.strasse || '', plz: a.plz || '', ort: a.ort || '', bf17Override: '',
+      klasse, zielStunden: zielFuerKlasse(klasse), zielSchaltstunden: 10,
+      email: a.email || '', telefon: a.telefon || '',
+    }, maxNr + 1);
+    await dbUpd(doc(db, 'anmeldungen', id), { status: 'uebernommen', studentId: (ref && ref.id) || '' });
+    a.status = 'uebernommen';
+    toast(`✓ ${a.vorname} ${a.nachname} ist jetzt in der Kartei`);
+  } catch (e) { console.warn('Anmeldung übernehmen:', e); toast('Übernehmen fehlgeschlagen. Bitte erneut versuchen.'); }
+  __anmUebernahmeLaeuft = false;
+  anmeldungenZeichnen(); anmeldungenHinweis();
+};
+window.anmeldungAblehnen = async (id) => {
+  const a = (window.__anmeldungen || []).find(x => x.id === id); if (!a) return;
+  if (!confirm(`Anmeldung von ${a.vorname} ${a.nachname} ablehnen? Sie verschwindet aus der Liste und wird nach 180 Tagen automatisch gelöscht.`)) return;
+  try {
+    await dbUpd(doc(db, 'anmeldungen', id), { status: 'abgelehnt' });
+    a.status = 'abgelehnt';
+  } catch (e) { console.warn('Anmeldung ablehnen:', e); toast('Das hat nicht geklappt. Bitte erneut versuchen.'); }
+  anmeldungenZeichnen(); anmeldungenHinweis();
+};
+
 window.importAnlegen = async () => {
   if (__importLaeuft) return;
   const liste = __importZeilen.filter(z => z.status === 'neu');
@@ -9527,6 +9897,17 @@ function renderDashboard() {
     s.archiviert && s.archiviertAm && s.archiviertAm >= new Date(jetzt.getFullYear(), jetzt.getMonth()-5, 1).getTime()
   ).length;
 
+  // Bestehensquote: praktische Pruefung im ERSTEN Versuch (aus den
+  // eingetragenen Pruefungsversuchen; Theorie zaehlt hier nicht).
+  const mitPraxis = students.map(s => (Array.isArray(s.pruefungsversuche) ? s.pruefungsversuche : [])
+      .filter(v => v && v.typ !== 'theorie' && (v.ergebnis === 'bestanden' || v.ergebnis === 'durchgefallen'))
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0))[0])
+    .filter(Boolean);
+  const ersterVersuchQuote = mitPraxis.length
+    ? Math.round(mitPraxis.filter(v => v.ergebnis === 'bestanden').length / mitPraxis.length * 100) : null;
+  // Bald pruefungsreif: gelbe Ampel (fast bereit)
+  const baldReif = aktive.filter(s => { try { return pruefungsAmpel(s).farbe === 'gelb'; } catch (e) { return false; } }).length;
+
   // Erfolgs-/Abschlussquote
   const gesamtJe = students.length;
   const quote = gesamtJe ? Math.round((archiviert.length / gesamtJe) * 100) : 0;
@@ -9577,6 +9958,11 @@ function renderDashboard() {
         <div class="dash-kpi"><div class="dash-kpi-val" style="color:var(--accent2)">${sonderOk}</div><div class="dash-kpi-lbl">Pflichtf. ✓</div></div>
         <div class="dash-kpi"><div class="dash-kpi-val" style="color:var(--accent)">${theorieBestanden}</div><div class="dash-kpi-lbl">Theorie ✓</div></div>
         <div class="dash-kpi"><div class="dash-kpi-val" style="color:var(--danger)">${archiviert.length}</div><div class="dash-kpi-lbl">🎓 Bestanden</div></div>
+      </div>
+      <div class="dash-kpi-row">
+        <div class="dash-kpi"><div class="dash-kpi-val" style="color:var(--accent2)">${ersterVersuchQuote === null ? '–' : ersterVersuchQuote + '%'}</div><div class="dash-kpi-lbl" title="Praktische Prüfung im ersten Versuch bestanden (aus den eingetragenen Prüfungsversuchen)">🎯 1. Versuch</div></div>
+        <div class="dash-kpi"><div class="dash-kpi-val" style="color:var(--warn)">${baldReif}</div><div class="dash-kpi-lbl">🟡 Fast bereit</div></div>
+        <div class="dash-kpi" ${window.__billingOwner ? 'onclick="openAnmeldungen()" style="cursor:pointer"' : ''}><div class="dash-kpi-val" style="color:var(--blue)">${window.__billingOwner ? (window.__anmeldungen || []).filter(a => a.status === 'neu').length : '–'}</div><div class="dash-kpi-lbl">📝 Online-Anm.</div></div>
       </div>
 
       ${schnellster ? `
@@ -10505,6 +10891,13 @@ function buildPortalSnapshot(s, code, expiresAt) {
     // Kommentar verschwand beim Schueler wieder. Interne Notizen
     // (notes, notizHistorie) bleiben weiterhin draussen.
     pruefKommentar:    s.pruefKommentar || '',
+    // Bestanden-Karte im Portal: nur "Pruefung bestanden" (archiviert),
+    // nicht der Papierkorb. Name und Google-Bewertungslink der Fahrschule
+    // kommen aus dem oeffentlichen Profil (fahrschulProfil).
+    bestanden:         !!(s.archiviert && s.archivGrund !== 'geloescht'),
+    bestandenAm:       (s.archiviert && s.archivGrund !== 'geloescht') ? (s.archiviertAm || null) : null,
+    fahrschulName:     (window.__fsProfil && window.__fsProfil.name) || (currentUser && currentUser._fsName) || '',
+    bewertungLink:     (window.__fsProfil && window.__fsProfil.bewertungLink) || '',
     code:              code,
     expiresAt:         expiresAt,
   };
@@ -11219,9 +11612,15 @@ window.openNeuerEintrag = () => {
   protoGewaehltesDatum = null;
   aktiveSterne  = 0;
   aktiveMaengel = []; // FIX: aktiveMaengel ist ein Array, nicht Set - .clear() warf TypeError und blockierte das Oeffnen des Eintrag-Fensters (+ und Tag-Tap)
-  document.querySelectorAll('.mangel-chip').forEach(c => c.classList.remove('active'));
+  // FIX: Die Knoepfe tragen 'selected' (toggleMangel), entfernt wurde nur
+  // 'active' - nach einer Stunde mit Maengeln standen sie beim naechsten
+  // Eintrag noch farbig da, gespeichert wurden sie aber nicht mehr.
+  document.querySelectorAll('.mangel-chip').forEach(c => c.classList.remove('active', 'selected'));
   document.querySelectorAll('.stern-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('inp-proto-notiz').value = '';
+  try { if (__diktat) __diktat.abort(); } catch (e) {}
+  const dh = document.getElementById('diktat-hinweis'); if (dh) { dh.style.display = 'none'; dh.textContent = ''; }
+  diktatKnopfZeigen();
   protoNachweisFelderVorbelegen();
   if (typeof clearSignature === 'function') clearSignature();
   // Form ausblenden bis Datum gewählt
@@ -12595,6 +12994,7 @@ async function ladeHeutigeTermine() {
       const adk = ks ? students.find(st => !istGeloescht(st) && norm(st.vorname) === norm(ks.fname) && norm(st.nachname) === norm(ks.lname)) : null;
       t._adkId = adk ? adk.id : null;
     }
+    window.__heuteTermine = termine;
     renderHeutigeTermine(termine);
   } catch(e) { console.warn('ladeHeutigeTermine:', e.code || e.message); }
 }

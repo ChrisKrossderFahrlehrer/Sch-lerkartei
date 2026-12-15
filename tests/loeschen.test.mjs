@@ -91,6 +91,13 @@ async function lageAufbauen() {
   b.set(db.doc('protokoll/prot-solo'),   { uid: SOLO, fahrschuleId: SOLO, notiz: 'Erste Stunde' });
   b.set(db.doc('customFields/feld-solo'), { uid: SOLO, name: 'Notizfeld' });
   b.set(db.doc('schueler/kal-solo'),     { lehrerUid: SOLO, schoolId: SOLO, fname: 'Ben' });
+
+  // ── Oeffentliches Profil + Online-Anmeldungen (anmeldung.html)
+  b.set(db.doc(`fahrschulProfil/${SOLO}`),   { name: 'Solo', anmeldungAktiv: true });
+  b.set(db.doc('anmeldungen/anm-solo'),     { fahrschuleId: SOLO, vorname: 'Ida' });
+  b.set(db.doc(`fahrschulProfil/${SCHULE}`), { name: 'Schule', anmeldungAktiv: true });
+  b.set(db.doc('anmeldungen/anm-schule'),   { fahrschuleId: SCHULE, vorname: 'Ole' });
+  b.set(db.doc('anmeldungen/anm-fremd'),    { fahrschuleId: 'andere-schule', vorname: 'Eva' });
   await b.commit();
 }
 
@@ -113,6 +120,8 @@ await pruefe('NICHT uebergebener eigener Schueler geht mit',             () => w
 await pruefe('NICHT uebergebener Kalender-Schueler geht mit',            () => wegSein('schueler/kal-eigen'));
 await pruefe('Eigenes Zusatzfeld OHNE fahrschuleId geht mit',            () => wegSein('customFields/feld-eigen'));
 await pruefe('Das Nutzerprofil des Lehrers ist weg',                     () => wegSein(`users/${LEHRER}`));
+await pruefe('Profil der Fahrschule bleibt',                             () => muss(`fahrschulProfil/${SCHULE}`));
+await pruefe('Online-Anmeldung an die Fahrschule bleibt',                () => muss('anmeldungen/anm-schule'));
 
 // ══════════════════════════════════════════════════════════════════
 console.log('\nEIN EIGENSTAENDIGER FAHRLEHRER LOESCHT — bei ihm geht ALLES');
@@ -123,6 +132,8 @@ await pruefe('Sein Protokoll ist weg',       () => wegSein('protokoll/prot-solo'
 await pruefe('Sein Zusatzfeld ist weg',      () => wegSein('customFields/feld-solo'));
 await pruefe('Sein Kalender-Schueler ist weg', () => wegSein('schueler/kal-solo'));
 await pruefe('Sein Nutzerprofil ist weg',    () => wegSein(`users/${SOLO}`));
+await pruefe('Sein oeffentliches Profil ist weg', () => wegSein(`fahrschulProfil/${SOLO}`));
+await pruefe('Seine Online-Anmeldungen sind weg', () => wegSein('anmeldungen/anm-solo'));
 
 // ══════════════════════════════════════════════════════════════════
 console.log('\nDIE FAHRSCHULE SELBST LOESCHT — dann geht die ganze Schule');
@@ -133,6 +144,9 @@ await pruefe('Protokoll der Fahrschule geht jetzt mit', () => wegSein('protokoll
 await pruefe('Kalender-Schueler geht jetzt mit',       () => wegSein('schueler/kal-schule'));
 await pruefe('Kalender-Termin geht jetzt mit',         () => wegSein('slots/slot-schule'));
 await pruefe('Nutzerprofil der Fahrschule ist weg',    () => wegSein(`users/${SCHULE}`));
+await pruefe('Profil der Fahrschule ist jetzt weg',    () => wegSein(`fahrschulProfil/${SCHULE}`));
+await pruefe('Ihre Online-Anmeldungen sind jetzt weg', () => wegSein('anmeldungen/anm-schule'));
+await pruefe('Anmeldung an eine ANDERE Schule bleibt', () => muss('anmeldungen/anm-fremd'));
 
 // ══════════════════════════════════════════════════════════════════
 // Bis hierher hatte KEINE Sammlung mehr als 400 Dokumente - die

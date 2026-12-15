@@ -972,6 +972,7 @@ function renderDashboard() {
         Hallo ${escHtml(s.vorname||schuelerName)} 👋
       </div>
 
+      ${bestandenKarteHTML(s)}
       ${kommentarHTML}
       ${chatHintHTML}
       ${nextLessonHTML}
@@ -997,6 +998,8 @@ function renderDashboard() {
 
       ${ampelKarteHTML(s)}
 
+      ${s.bestanden ? '' : checklisteKarteHTML()}
+
       <!-- Pflichtfahrten -->
       <div class="card">
         <div class="card-title">🚗 Pflichtfahrten</div>
@@ -1004,6 +1007,15 @@ function renderDashboard() {
       </div>
 
       ${renderVerkehrszeichenCard(s)}
+
+      <div class="card" onclick="quizStarten()" style="cursor:pointer;display:flex;gap:14px;align-items:center">
+        <div style="font-size:2rem">🚦</div>
+        <div style="flex:1">
+          <div class="card-title" style="margin:0">Verkehrszeichen-Quiz</div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:2px">10 Fragen, 2 Minuten.${quizRekord() ? ` Dein Rekord: <b style="color:var(--accent)">${quizRekord()}/10</b>` : ' Wie viele erkennst du?'}</div>
+        </div>
+        <div style="color:var(--accent);font-weight:800;font-size:1.2rem">›</div>
+      </div>
 
       ${renderLernzieleCard()}
 
@@ -1297,6 +1309,201 @@ const MANGEL_TIPPS = {
 function mangelSchluessel(m) {
   return String(m || '').replace(/^[^A-Za-zÄÖÜäöüß]+/, '').trim().toLowerCase();
 }
+// ── BESTANDEN-KARTE ────────────────────────────────────────────────
+// Erscheint, sobald der Fahrlehrer "Pruefung bestanden" getippt hat
+// (studentSnapshot.bestanden). Das Bild wird nur hier im Browser gemalt -
+// es geht nirgendwo hin, ausser der Schueler teilt es selbst.
+function bestandenKarteHTML(s) {
+  if (!s.bestanden) return '';
+  const link = /^https:\/\/\S+$/.test(s.bewertungLink || '') ? s.bewertungLink : '';
+  return `<div class="card" style="border:1.5px solid var(--accent);background:linear-gradient(160deg, rgba(127,174,46,0.22), rgba(127,174,46,0.04))">
+    <div style="font-size:2.2rem;line-height:1">🎉</div>
+    <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;margin:8px 0 4px">Bestanden – herzlichen Glückwunsch!</div>
+    <div style="font-size:0.88rem;color:var(--muted);line-height:1.5">Du hast deinen Führerschein geschafft${s.fahrschulName ? ' – mit ' + escHtml(s.fahrschulName) : ''}. Zeig es allen:</div>
+    <button onclick="bestandenTeilen()" style="width:100%;margin-top:14px;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#0d1117;font-weight:800;font-size:1rem;cursor:pointer">📸 Bestanden-Bild teilen</button>
+    ${link ? `<a href="${escHtml(link)}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px;padding:13px;border-radius:12px;border:1.5px solid var(--accent);color:var(--text);font-weight:800;text-decoration:none">⭐ ${s.fahrschulName ? escHtml(s.fahrschulName) : 'Deine Fahrschule'} bewerten</a>
+      <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:6px">Dauert eine Minute und hilft deiner Fahrschule sehr.</div>` : ''}
+  </div>`;
+}
+
+function bestandenBildMalen(s) {
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 1350;
+  const g = c.getContext('2d');
+  const verlauf = g.createLinearGradient(0, 0, 1080, 1350);
+  verlauf.addColorStop(0, '#8fc23a'); verlauf.addColorStop(1, '#3f6b10');
+  g.fillStyle = verlauf; g.fillRect(0, 0, 1080, 1350);
+  // Strassenmarkierung unten
+  g.fillStyle = '#1a2330'; g.fillRect(0, 1180, 1080, 170);
+  g.fillStyle = '#ffffff';
+  for (let x = 20; x < 1080; x += 160) g.fillRect(x, 1258, 90, 14);
+  // Konfetti (fest verteilt, damit jedes Bild gleich aussieht)
+  const farben = ['#ffffff', '#f0b429', '#1a2330', '#d7f0a8'];
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 157) % 1080, y = (i * 263) % 1150 + 10;
+    if (x > 110 && x < 970 && y > 170 && y < 990) continue;   // Textbereich frei lassen
+    g.save(); g.translate(x, y); g.rotate((i * 37) % 360 * Math.PI / 180);
+    g.fillStyle = farben[i % farben.length]; g.globalAlpha = 0.55;
+    g.fillRect(-9, -4, 18, 8); g.restore();
+  }
+  g.globalAlpha = 1;
+  g.textAlign = 'center'; g.fillStyle = '#ffffff';
+  g.font = '150px sans-serif'; g.fillText('🎓', 540, 300);
+  g.font = "800 150px 'Syne', sans-serif"; g.fillText('BESTANDEN!', 540, 500, 980);
+  g.font = "700 72px 'Syne', sans-serif"; g.fillText(String(s.vorname || '').slice(0, 24), 540, 650, 980);
+  g.font = "600 44px 'Manrope', sans-serif";
+  const kl = (s.klasse || 'B').replace('B-Auto', 'B (Automatik)');
+  g.fillText('Führerschein Klasse ' + kl, 540, 740, 980);
+  const am = s.bestandenAm ? new Date(s.bestandenAm) : new Date();
+  g.fillText(am.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }), 540, 810, 980);
+  if (s.fahrschulName) {
+    g.font = "700 46px 'Manrope', sans-serif"; g.fillStyle = '#1a2330';
+    g.fillText('mit ' + String(s.fahrschulName).slice(0, 40), 540, 930, 980);
+  }
+  g.fillStyle = '#ffffff'; g.globalAlpha = 0.85;
+  g.font = "600 30px 'Manrope', sans-serif"; g.fillText('erstellt mit FahrSync · fahrsync.de', 540, 1235);
+  g.globalAlpha = 1;
+  return c;
+}
+window.bestandenTeilen = async () => {
+  const s = (codeData && codeData.studentSnapshot) || {};
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  const c = bestandenBildMalen(s);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (!blob) { portalToast('Bild konnte nicht erstellt werden'); return; }
+  const datei = new File([blob], 'bestanden.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+      await navigator.share({ files: [datei], title: 'Bestanden!', text: 'Führerschein bestanden! 🎉' });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'bestanden.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  portalToast('📸 Bild gespeichert');
+};
+
+// ── PRUEFUNGS-CHECKLISTE ───────────────────────────────────────────
+// Haken und Pruefungstermin speichert nur dieses Geraet (localStorage) -
+// der Fahrlehrer sieht davon nichts, es ist die Merkliste des Schuelers.
+const CHECKLISTE = [
+  ['sehtest', 'Sehtest gemacht', 'Beim Optiker oder Augenarzt, nicht älter als 2 Jahre.'],
+  ['ersthilfe', 'Erste-Hilfe-Kurs besucht', '9 Unterrichtseinheiten, die Bescheinigung aufheben.'],
+  ['passbild', 'Biometrisches Passfoto', 'Für den Antrag bei der Führerscheinstelle.'],
+  ['antrag', 'Antrag bei der Führerscheinstelle gestellt', 'Dauert oft einige Wochen – früh erledigen.'],
+  ['theorie', 'Theorieprüfung bestanden', 'Danach hast du 12 Monate Zeit für die Praxis.'],
+  ['ausweis', 'Für den Prüfungstag: Ausweis oder Pass bereitgelegt', 'Und die Brille, falls du eine brauchst.'],
+];
+function checkSchluessel() { return 'fs_check_' + (codeDocId || 'x'); }
+function checkLesen() { try { return JSON.parse(localStorage.getItem(checkSchluessel()) || '{}') || {}; } catch (e) { return {}; } }
+function checkSchreiben(d) { try { localStorage.setItem(checkSchluessel(), JSON.stringify(d)); } catch (e) {} }
+function checklisteKarteHTML() {
+  const d = checkLesen();
+  const fertig = CHECKLISTE.filter(([k]) => d[k]).length;
+  let countdown = '';
+  if (d.termin && /^\d{4}-\d{2}-\d{2}$/.test(d.termin)) {
+    const tage = Math.round((new Date(d.termin + 'T12:00:00') - new Date(heuteLokal() + 'T12:00:00')) / 86400000);
+    countdown = tage > 1 ? `Noch <b style="color:var(--accent)">${tage} Tage</b> bis zur Prüfung`
+      : tage === 1 ? '<b style="color:var(--accent)">Morgen</b> ist Prüfung – du schaffst das! 💪'
+      : tage === 0 ? '<b style="color:var(--accent)">Heute</b> ist Prüfung – viel Erfolg! 🍀' : '';
+  }
+  return `<details class="card" ${fertig < CHECKLISTE.length ? 'open' : ''} style="cursor:default">
+    <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">
+      <span class="card-title" style="margin:0">✅ Bereit für die Prüfung?</span>
+      <span style="font-size:0.78rem;color:var(--muted)">${fertig}/${CHECKLISTE.length}</span>
+    </summary>
+    <div style="height:6px;background:var(--surface);border-radius:4px;margin:10px 0 6px;overflow:hidden"><div style="height:100%;width:${Math.round(fertig / CHECKLISTE.length * 100)}%;background:var(--accent)"></div></div>
+    ${CHECKLISTE.map(([k, t, h]) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer">
+      <input type="checkbox" ${d[k] ? 'checked' : ''} onchange="checkSetzen('${k}', this.checked)" style="width:20px;height:20px;margin-top:1px;accent-color:var(--accent);flex-shrink:0">
+      <span><span style="font-weight:700;font-size:0.88rem;${d[k] ? 'text-decoration:line-through;color:var(--muted)' : ''}">${t}</span>
+      <span style="display:block;font-size:0.72rem;color:var(--muted)">${h}</span></span></label>`).join('')}
+    <div style="margin-top:12px;font-size:0.82rem">
+      <label style="display:flex;gap:10px;align-items:center;justify-content:space-between">Termin der praktischen Prüfung
+        <input type="date" value="${escHtml(d.termin || '')}" onchange="checkSetzen('termin', this.value)" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit">
+      </label>
+      ${countdown ? `<div style="margin-top:8px">${countdown}</div>` : ''}
+    </div>
+  </details>`;
+}
+window.checkSetzen = (k, wert) => {
+  const d = checkLesen();
+  if (wert) d[k] = wert; else delete d[k];
+  checkSchreiben(d);
+  renderDashboard();
+};
+
+// ── VERKEHRSZEICHEN-QUIZ ───────────────────────────────────────────
+// 10 Fragen aus dem Katalog (ohne Zusatzzeichen und Wegweiser): Bild zeigen, vier
+// Antworten - die falschen moeglichst aus derselben Gruppe, damit es nicht
+// zu leicht wird. Rekord bleibt auf dem Geraet.
+let __quiz = null;
+function quizRekord() { try { return parseInt(localStorage.getItem('fs_quiz_rekord') || '0', 10) || 0; } catch (e) { return 0; } }
+function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function quizFragen() {
+  // Ohne Zusatzzeichen und Wegweiser: Auf denen steht die Antwort oft schon
+  // drauf ("Umleitung").
+  const alle = Object.entries(ZEICHEN_KATALOG).filter(([, v]) => v[1] !== 'zusatz' && v[1] !== 'wegweiser');
+  return mischen([...alle]).slice(0, 10).map(([nr, v]) => {
+    const gleicheGruppe = mischen(alle.filter(([n, w]) => n !== nr && w[1] === v[1] && w[0] !== v[0]));
+    const andere = mischen(alle.filter(([n, w]) => n !== nr && w[1] !== v[1] && w[0] !== v[0]));
+    const falsch = [];
+    for (const [, w] of [...gleicheGruppe, ...andere]) { if (!falsch.includes(w[0])) falsch.push(w[0]); if (falsch.length === 3) break; }
+    return { nr, richtig: v[0], antworten: mischen([v[0], ...falsch]) };
+  });
+}
+window.quizStarten = () => {
+  __quiz = { fragen: quizFragen(), i: 0, punkte: 0, beantwortet: false };
+  __modalAufTs = Date.now();
+  document.getElementById('quiz-modal').classList.add('open');
+  quizZeichnen();
+};
+function quizZeichnen() {
+  const box = document.getElementById('quiz-inhalt');
+  const q = __quiz;
+  if (q.i >= q.fragen.length) {
+    const alt = quizRekord();
+    if (q.punkte > alt) { try { localStorage.setItem('fs_quiz_rekord', String(q.punkte)); } catch (e) {} }
+    const lob = q.punkte === 10 ? 'Perfekt! 🏆' : q.punkte >= 8 ? 'Sehr gut! 💪' : q.punkte >= 5 ? 'Gut, da geht noch was.' : 'Übung macht den Meister.';
+    box.innerHTML = `<div style="text-align:center;padding:10px 0">
+      <div style="font-size:3rem">${q.punkte >= 8 ? '🎉' : '🚦'}</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;margin:6px 0">${q.punkte} von 10</div>
+      <div style="color:var(--muted)">${lob}${q.punkte > alt ? '<br><b style="color:var(--accent)">Neuer Rekord!</b>' : ''}</div>
+      <button onclick="quizStarten()" style="width:100%;margin-top:18px;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#0d1117;font-weight:800;font-size:1rem;cursor:pointer">Nochmal spielen</button>
+    </div>`;
+    return;
+  }
+  const f = q.fragen[q.i];
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);margin-bottom:10px"><span>Frage ${q.i + 1} von 10</span><span>${q.punkte} richtig</span></div>
+    <div style="background:#fff;border-radius:14px;padding:16px;text-align:center;margin-bottom:14px">
+      <img src="./verkehrszeichen-katalog/${f.nr}.jpg" alt="Verkehrszeichen" style="width:140px;height:140px;object-fit:contain">
+    </div>
+    <div style="font-weight:700;margin-bottom:10px">Was bedeutet dieses Zeichen?</div>
+    ${f.antworten.map((a, k) => `<button id="quiz-a${k}" onclick="quizAntwort(${k})" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:0.92rem;cursor:pointer">${escHtml(a)}</button>`).join('')}
+    <div id="quiz-weiter"></div>`;
+  q.beantwortet = false;
+}
+window.quizAntwort = (k) => {
+  const q = __quiz; if (!q || q.beantwortet) return;
+  q.beantwortet = true;
+  const f = q.fragen[q.i];
+  const richtigK = f.antworten.indexOf(f.richtig);
+  if (k === richtigK) q.punkte++;
+  f.antworten.forEach((a, j) => {
+    const b = document.getElementById('quiz-a' + j); if (!b) return;
+    b.disabled = true; b.style.cursor = 'default';
+    if (j === richtigK) { b.style.borderColor = 'var(--accent2)'; b.style.background = 'rgba(63,185,80,0.15)'; b.textContent = '✓ ' + a; }
+    else if (j === k) { b.style.borderColor = 'var(--danger)'; b.style.background = 'rgba(248,81,73,0.12)'; b.textContent = '✕ ' + a; }
+  });
+  document.getElementById('quiz-weiter').innerHTML = `<button onclick="quizWeiter()" style="width:100%;margin-top:6px;padding:14px;border:none;border-radius:12px;background:var(--accent);color:#0d1117;font-weight:800;font-size:1rem;cursor:pointer">${q.i === 9 ? 'Ergebnis ansehen' : 'Weiter ›'}</button>`;
+};
+window.quizWeiter = () => { __quiz.i++; quizZeichnen(); };
+window.quizSchliessen = () => {
+  document.getElementById('quiz-modal').classList.remove('open');
+  try { renderDashboard(); } catch (e) {}
+};
+
 // Haeufigste Maengel der letzten 5 Fahrstunden, mit Tipp
 function persoenlicheTipps() {
   const fahrten = (codeData.protokollSnapshot || [])
@@ -2054,6 +2261,17 @@ window.zeigeTheorieDetail = (i) => {
     <div id="tw-liste"></div>
     <div id="tw-detail" style="display:none"></div>
     <button class="btn-sheet-cancel" onclick="document.getElementById('theorie-wissen-modal').classList.remove('open')" style="margin-top:12px">Schließen</button>
+  </div>
+</div>
+
+<!-- VERKEHRSZEICHEN-QUIZ -->
+<div class="modal-overlay" id="quiz-modal" onclick="if(event.target===this)quizSchliessen()">
+  <div class="modal-sheet" style="max-width:520px;max-height:90vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="sheet-title" style="margin:0">🚦 Verkehrszeichen-Quiz</div>
+      <button onclick="quizSchliessen()" aria-label="Schließen" style="background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer">✕</button>
+    </div>
+    <div id="quiz-inhalt"></div>
   </div>
 </div>
 
