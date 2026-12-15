@@ -60,7 +60,7 @@ export function ergaenzen(vorhanden, pflicht) {
 }
 
 // ── Google: Zugriffstoken aus dem Dienstkonto-Schluessel ─────────────
-async function googleToken(schluessel) {
+export async function googleToken(schluessel) {
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const jetzt = Math.floor(Date.now() / 1000);
   const kopf = b64({ alg: 'RS256', typ: 'JWT' });

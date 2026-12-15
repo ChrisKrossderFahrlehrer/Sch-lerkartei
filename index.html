@@ -2215,6 +2215,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 <div class="modal-overlay" id="add-modal" onclick="closeModal(event)">
   <div class="modal-sheet">
     <div class="sheet-title">Neuen Schüler anlegen</div>
+    <button type="button" class="btn-sheet-cancel" onclick="oeffneImport()" style="width:100%;margin:0 0 14px;padding:12px;font-weight:700">📥 Mehrere auf einmal: Liste aus Excel importieren</button>
     <div class="form-group"><label class="form-label">Vorname</label><input class="form-input" id="inp-vn" placeholder="z. B. Lena" autocomplete="off"></div>
     <div class="form-group"><label class="form-label">Nachname</label><input class="form-input" id="inp-nn" placeholder="z. B. Müller" autocomplete="off"></div>
     <div class="form-group"><label class="form-label">Geburtsdatum (optional)</label><input class="form-input" id="inp-geb" type="date"></div>
@@ -2264,6 +2265,43 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <button class="btn-sheet-cancel" onclick="document.getElementById('add-modal').classList.remove('open')">Abbrechen</button>
       <button class="btn-sheet-ok" onclick="addStudent()">Anlegen ✓</button>
     </div>
+  </div>
+</div>
+
+<!-- SCHUELERLISTE IMPORTIEREN (schueler-import.js) -->
+<div class="modal-overlay" id="import-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="sheet-title">📥 Schülerliste importieren</div>
+    <div id="import-schritt1">
+      <p style="font-size:0.82rem;color:var(--muted);line-height:1.5;margin:0 0 12px">
+        Lege viele Schüler auf einmal an. Erkannt werden die Spalten <b>Vorname, Nachname</b> (oder nur <b>Name</b>) und optional
+        <b>Geburtsdatum, Straße, PLZ, Ort, Klasse</b>. Die Reihenfolge ist egal. Vor dem Anlegen siehst du eine Vorschau.
+      </p>
+      <label class="btn-sheet-ok" style="display:block;text-align:center;cursor:pointer;padding:13px;margin-bottom:10px">
+        📄 CSV-Datei auswählen
+        <input type="file" id="import-datei" accept=".csv,.txt,text/csv,text/plain" style="display:none" onchange="importDateiGewaehlt(this)">
+      </label>
+      <div style="font-size:0.74rem;color:var(--muted);margin:0 0 6px">…oder in Excel die Zellen markieren, kopieren und hier einfügen:</div>
+      <textarea class="form-input" id="import-text" rows="5" placeholder="Vorname&#9;Nachname&#9;Klasse&#10;Lena&#9;Muster&#9;B" style="font-family:monospace;font-size:0.78rem;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button type="button" class="btn-sheet-cancel" style="flex:1" onclick="importVorlageLaden()">⬇️ Vorlage</button>
+        <button type="button" class="btn-sheet-ok" style="flex:2" onclick="importPruefen()">Vorschau ›</button>
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);line-height:1.5;margin-top:12px">
+        Tipp Excel: <i>Datei → Speichern unter → „CSV UTF-8 (durch Trennzeichen getrennt)“</i>.
+        Schüler, die schon in der Kartei sind, werden automatisch übersprungen.
+      </div>
+    </div>
+    <div id="import-schritt2" style="display:none">
+      <div id="import-zusammenfassung" style="font-size:0.85rem;margin-bottom:10px"></div>
+      <div id="import-vorschau" style="max-height:45vh;overflow:auto;border:1px solid var(--border);border-radius:10px"></div>
+      <div id="import-fortschritt" style="display:none;margin-top:10px;font-size:0.82rem;color:var(--muted)"></div>
+      <div class="sheet-actions">
+        <button class="btn-sheet-cancel" id="import-zurueck" onclick="importZurueck()">‹ Zurück</button>
+        <button class="btn-sheet-ok" id="import-los" onclick="importAnlegen()">Anlegen</button>
+      </div>
+    </div>
+    <button class="btn-sheet-cancel" id="import-schliessen" onclick="document.getElementById('import-modal').classList.remove('open')" style="margin-top:8px;width:100%">Schließen</button>
   </div>
 </div>
 
@@ -3434,6 +3472,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
 import { getStorage, ref, uploadBytes, getDownloadURL, listAll, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 // Amtlicher Ausbildungsnachweis und Druckansicht: gemeinsam mit dem Kalender.
 import { AN_KATEGORIEN, nachweisHtml, zeigeDruckansicht } from "./nachweis.js";
+import { listeLesen, VORLAGE_CSV, IMPORT_MAX } from "./schueler-import.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD490kLzTOq3h3VdQ9ZqWZd_aXcDRfxBOs",
@@ -4584,6 +4623,7 @@ window.erstelleAmtlichenNachweis = async () => {
     });
     document.getElementById('an-modal').classList.remove('open');
     zeigeDruckansicht(html, `Ausbildungsnachweis ${s.nachname || ''}, ${s.vorname || ''}`);
+    try { lsSet('fs_start_nachweis', '1'); aktualisiereStartCheck(); } catch(e) {}
   } catch (e) {
     console.error('Amtlicher Nachweis:', e);
     toast('⚠️ Nachweis konnte nicht erstellt werden.');
@@ -9188,21 +9228,40 @@ window.addStudent = async () => {
   try {
     // Nächste fortlaufende Schüler-Nummer ermitteln (höchste vorhandene + 1)
     const maxNr = students.reduce((max, st) => Math.max(max, st.schuelerNr || 0), 0);
-    const neueNr = maxNr + 1;
+    await neuenSchuelerAnlegen({
+      vorname: vn, nachname: nn,
+      geburt: document.getElementById('inp-geb').value,
+      strasse: document.getElementById('inp-strasse')?.value.trim() || '',
+      plz: document.getElementById('inp-plz')?.value.trim() || '',
+      ort: document.getElementById('inp-ort')?.value.trim() || '',
+      bf17Override: document.getElementById('inp-bf17')?.value || '',
+      klasse: newStudentKlasse, zielStunden: ziel, zielSchaltstunden: zielSchalt,
+    }, maxNr + 1);
+
+    document.getElementById('add-modal').classList.remove('open');
+    toast(`${vn} ${nn} (Klasse ${newStudentKlasse}) angelegt ✓`);
+  } catch(e) { toast('Fehler beim Anlegen.'); }
+};
+
+// Legt EINEN Schueler an - gemeinsam fuer "+ Schueler" und den Listen-Import,
+// damit beide Wege genau dieselben Felder speichern (inkl. Kalender-Zwilling).
+// Wirft bei einem Fehler der Kartei; der Kalender-Eintrag ist optional.
+async function neuenSchuelerAnlegen(d, neueNr) {
+    const vn = d.vorname, nn = d.nachname;
     const neuRef = await dbAdd(collection(db,'students'),{
       uid: currentUser.uid,
       fahrschuleId: currentUser._fahrschuleId || currentUser.uid,
       schuelerNr: neueNr,
       vorname:vn, nachname:nn,
-      geburt:document.getElementById('inp-geb').value,
-      strasse:document.getElementById('inp-strasse')?.value.trim() || '',
-      plz:document.getElementById('inp-plz')?.value.trim() || '',
-      ort:document.getElementById('inp-ort')?.value.trim() || '',
-      bf17Override:document.getElementById('inp-bf17')?.value || '',
-      klasse: newStudentKlasse,
-      klassen: [newStudentKlasse],
-      zielStunden: ziel,
-      zielSchaltstunden: zielSchalt,
+      geburt: d.geburt || '',
+      strasse: d.strasse || '',
+      plz: d.plz || '',
+      ort: d.ort || '',
+      bf17Override: d.bf17Override || '',
+      klasse: d.klasse,
+      klassen: [d.klasse],
+      zielStunden: d.zielStunden,
+      zielSchaltstunden: d.zielSchaltstunden,
       fahrstunden:0, sonderfahrten:{}, themen:{}, customThemen:{}, customFields:{}, notes:'',
       schaltstunden: 0, testfahrtBestanden: false,
       // Aus dem Bundesland abgeleitet (⚙️ Einstellungen). In Berlin bleibt es
@@ -9233,10 +9292,121 @@ window.addStudent = async () => {
         createdAt: serverTimestamp()
       });
     } catch(kalErr) { console.warn('Kalender-Weitergabe:', kalErr); }
+    return neuRef;
+}
 
-    document.getElementById('add-modal').classList.remove('open');
-    toast(`${vn} ${nn} (Klasse ${newStudentKlasse}) angelegt ✓`);
-  } catch(e) { toast('Fehler beim Anlegen.'); }
+// ── SCHUELERLISTE IMPORTIEREN ───────────────────────────────────────
+// Einlesen/Pruefen: schueler-import.js (getestet). Angelegt wird erst nach
+// "Anlegen" - einzeln ueber neuenSchuelerAnlegen, also mit genau denselben
+// Feldern wie "+ Schueler". Schon vorhandene Schueler werden uebersprungen,
+// es wird nie etwas geaendert oder geloescht.
+let __importZeilen = [];
+let __importLaeuft = false;
+window.oeffneImport = () => {
+  document.getElementById('add-modal').classList.remove('open');
+  document.getElementById('import-text').value = '';
+  document.getElementById('import-datei').value = '';
+  importZurueck();
+  document.getElementById('import-modal').classList.add('open');
+};
+window.importZurueck = () => {
+  if (__importLaeuft) return;
+  document.getElementById('import-schritt1').style.display = '';
+  document.getElementById('import-schritt2').style.display = 'none';
+};
+window.importDateiGewaehlt = (input) => {
+  const datei = input.files && input.files[0];
+  if (!datei) return;
+  if (datei.size > 2 * 1024 * 1024) { toast('Die Datei ist zu groß (max. 2 MB).'); return; }
+  if (/\.xlsx?$/i.test(datei.name)) { toast('Bitte in Excel als „CSV“ speichern – oder die Zellen kopieren und einfügen.'); return; }
+  const leser = new FileReader();
+  leser.onload = () => {
+    let text = String(leser.result || '');
+    // Alte Excel-Fassungen speichern CSV nicht als UTF-8: dann als Windows-1252 neu lesen
+    if (text.includes('\uFFFD')) {
+      const l2 = new FileReader();
+      l2.onload = () => { document.getElementById('import-text').value = String(l2.result || ''); importPruefen(); };
+      l2.readAsText(datei, 'windows-1252');
+      return;
+    }
+    document.getElementById('import-text').value = text;
+    importPruefen();
+  };
+  leser.readAsText(datei, 'utf-8');
+};
+window.importVorlageLaden = () => {
+  downloadBlob(new Blob([VORLAGE_CSV], { type: 'text/csv;charset=utf-8' }), 'FahrSync-Schuelerliste-Vorlage.csv');
+};
+window.importPruefen = () => {
+  const text = document.getElementById('import-text').value;
+  const vorhandene = (students || []).filter(s => !istGeloescht(s))
+    .map(s => ({ vorname: s.vorname, nachname: s.nachname, geburt: s.geburt || '' }));
+  const erg = listeLesen(text, vorhandene);
+  if (!erg.zeilen.length) { toast('Keine Schüler gefunden. Bitte Datei wählen oder Zellen einfügen.'); return; }
+  __importZeilen = erg.zeilen;
+  const neu = erg.zeilen.filter(z => z.status === 'neu').length;
+  const doppelt = erg.zeilen.filter(z => z.status === 'doppelt').length;
+  const fehler = erg.zeilen.filter(z => z.status === 'fehler').length;
+  document.getElementById('import-zusammenfassung').innerHTML =
+    `<b style="color:var(--accent2)">${neu} neue Schüler</b>`
+    + (doppelt ? ` · <span style="color:var(--muted)">${doppelt} schon vorhanden</span>` : '')
+    + (fehler ? ` · <span style="color:var(--danger)">${fehler} ohne Namen</span>` : '')
+    + (erg.zuViele ? `<div style="color:var(--warn);font-size:0.78rem;margin-top:4px">Es werden nur die ersten ${IMPORT_MAX} Zeilen übernommen.</div>` : '');
+  const farbe = { neu: 'var(--accent2)', doppelt: 'var(--muted)', fehler: 'var(--danger)' };
+  const zeichen = { neu: '✓', doppelt: '↷', fehler: '✕' };
+  document.getElementById('import-vorschau').innerHTML = erg.zeilen.map(z =>
+    `<div style="display:flex;gap:10px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:0.8rem;${z.status === 'neu' ? '' : 'opacity:0.65'}">
+      <span style="color:${farbe[z.status]};font-weight:800;width:14px;flex-shrink:0">${zeichen[z.status]}</span>
+      <span style="flex:1;min-width:0">
+        <b>${escHtml(z.vorname || '–')} ${escHtml(z.nachname || '–')}</b>
+        <span style="color:var(--muted)"> · ${escHtml(z.klasse)}${z.geburt ? ' · ' + z.geburt.split('-').reverse().join('.') : ''}${z.ort ? ' · ' + escHtml(z.ort) : ''}</span>
+        ${z.hinweise.map(h => `<div style="font-size:0.72rem;color:${z.status === 'neu' ? 'var(--warn)' : 'var(--muted)'}">${escHtml(h)}</div>`).join('')}
+      </span>
+    </div>`).join('');
+  const los = document.getElementById('import-los');
+  los.disabled = !neu;
+  los.textContent = neu ? `${neu} Schüler anlegen ✓` : 'Nichts anzulegen';
+  document.getElementById('import-fortschritt').style.display = 'none';
+  document.getElementById('import-schritt1').style.display = 'none';
+  document.getElementById('import-schritt2').style.display = '';
+};
+window.importAnlegen = async () => {
+  if (__importLaeuft) return;
+  const liste = __importZeilen.filter(z => z.status === 'neu');
+  if (!liste.length) return;
+  __importLaeuft = true;
+  const los = document.getElementById('import-los');
+  const zurueck = document.getElementById('import-zurueck');
+  const fort = document.getElementById('import-fortschritt');
+  los.disabled = true; zurueck.disabled = true;
+  fort.style.display = '';
+  let nr = (students || []).reduce((max, st) => Math.max(max, st.schuelerNr || 0), 0);
+  let angelegt = 0; const fehlgeschlagen = [];
+  for (const z of liste) {
+    fort.textContent = `Wird angelegt… ${angelegt + fehlgeschlagen.length + 1} von ${liste.length}`;
+    try {
+      nr += 1;
+      await neuenSchuelerAnlegen({
+        vorname: z.vorname, nachname: z.nachname, geburt: z.geburt,
+        strasse: z.strasse, plz: z.plz, ort: z.ort, bf17Override: '',
+        klasse: z.klasse, zielStunden: zielFuerKlasse(z.klasse), zielSchaltstunden: 10,
+      }, nr);
+      angelegt++;
+    } catch (e) {
+      console.warn('Import:', e);
+      fehlgeschlagen.push(`${z.vorname} ${z.nachname}`);
+    }
+  }
+  __importLaeuft = false;
+  zurueck.disabled = false;
+  if (fehlgeschlagen.length) {
+    fort.innerHTML = `<span style="color:var(--danger)">${fehlgeschlagen.length} konnten nicht angelegt werden: ${escHtml(fehlgeschlagen.slice(0, 5).join(', '))}${fehlgeschlagen.length > 5 ? ' …' : ''}</span>`
+      + `<br>Einfach erneut „Vorschau“ und „Anlegen“ – bereits angelegte werden übersprungen.`;
+    toast(`${angelegt} Schüler angelegt, ${fehlgeschlagen.length} fehlgeschlagen`);
+  } else {
+    document.getElementById('import-modal').classList.remove('open');
+    toast(`${angelegt} Schüler angelegt ✓`);
+  }
 };
 
 let __modalOpenGuardTs = 0;
@@ -10433,6 +10603,7 @@ window.generateCode = async () => {
       studentSnapshot:  buildPortalSnapshot({ ...s, id: activeId }, code, expiresAt),
       protokollSnapshot: buildPortalProtokoll(protokollSnapshot),
     });
+    try { lsSet('fs_start_portal', '1'); aktualisiereStartCheck(); } catch(e) {}
 
     document.getElementById('code-display').textContent = code;
     const exp = new Date(expiresAt);
@@ -12566,6 +12737,20 @@ window.startCheckAusblenden = () => { lsSet('fs_startcheck_aus', '1'); aktualisi
 window.startCheckSchritt = (k) => {
   if (k === 'adresse') oeffneFsAdresse();
   else if (k === 'schueler') openAddModal();
+  else if (k === 'fahrstunde' || k === 'nachweis' || k === 'portal') {
+    // Diese Schritte passieren in der Akte eines Schuelers: die erste oeffnen
+    // und kurz sagen, wo es weitergeht.
+    const erster = (students || []).find(x => !x.archiviert && !istGeloescht(x));
+    if (!erster) { openAddModal(); toast('Lege zuerst einen Schüler an'); return; }
+    // "+ Fahrstunde" steht direkt auf der Karte in der Schuelerliste.
+    if (k === 'fahrstunde') { toast('Tippe in der Schülerliste beim Schüler auf „+ Fahrstunde“'); return; }
+    openDetail(erster.id);
+    const tipp = {
+      nachweis: 'Tippe oben auf ⚙️ → „📄 Amtlicher Ausbildungsnachweis“',
+      portal: 'Tippe oben auf ⚙️ → „🔑 Zugangscode für Schüler“',
+    }[k];
+    setTimeout(() => toast(tipp), 400);
+  }
   // Abgehakt wird erst, wenn wirklich eine Einladung erstellt bzw. ein
   // Design gewaehlt wurde (createInvite / waehleStil), nicht beim Oeffnen.
   else if (k === 'einladen') { openInviteModal(); }
@@ -12576,9 +12761,17 @@ function aktualisiereStartCheck() {
   if (!box) return;
   const inhaber = !!window.__billingDocRef && !window.__DEMO;
   if (!inhaber || lsGet('fs_startcheck_aus') === '1' || window.__fsAdresseOk === null) { box.style.display = 'none'; return; }
+  // Wer schon laenger mit FahrSync arbeitet (mehrere Schueler, Fahrstunden
+  // eingetragen), braucht die Liste nicht - sonst taucht sie bei
+  // bestehenden Kunden wegen der neuen Punkte ploetzlich wieder auf.
+  const sl = (students || []);
+  if (sl.length >= 5 && sl.some(x => (x.fahrstunden || 0) > 0)) { box.style.display = 'none'; return; }
   const schritte = [
     { k:'adresse',  t:'Adresse der Fahrschule eintragen', h:'Für Rechnungen und Ausbildungsnachweis', ok: window.__fsAdresseOk },
-    { k:'schueler', t:'Ersten Schüler anlegen', h:'Mit Name und Klasse geht es los', ok: (students || []).length > 0 },
+    { k:'schueler', t:'Schüler anlegen', h:'Einzeln oder ganze Liste aus Excel importieren', ok: (students || []).length > 0 },
+    { k:'fahrstunde', t:'Erste Fahrstunde eintragen', h:'Mit Unterschrift direkt auf dem Handy', ok: lsGet('fs_start_stunde') === '1' || (students || []).some(x => (x.fahrstunden || 0) > 0) },
+    { k:'nachweis', t:'Ausbildungsnachweis ansehen', h:'Amtliches Formular, fertig zum Drucken', ok: lsGet('fs_start_nachweis') === '1' },
+    { k:'portal', t:'Schüler-Portal freischalten', h:'Dein Schüler sieht Fortschritt und Termine', ok: lsGet('fs_start_portal') === '1' },
   ];
   if (window.__billingScope === 'fahrschule')
     schritte.push({ k:'einladen', t:'Fahrlehrer einladen', h:'Link per WhatsApp oder E-Mail teilen', ok: lsGet('fs_start_einladen') === '1' });

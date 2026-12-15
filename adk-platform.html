@@ -19,7 +19,7 @@
 <!-- EmailJS für Benachrichtigungen -->
 <script src="./vendor/emailjs-browser-4.4.1.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#f0b429">
+<meta name="theme-color" content="#0b0f15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ADK">
@@ -38,7 +38,10 @@
   --border:  #30363d;
   --text:    #e6edf3;
   --muted:   #7d8590;
-  --accent:  #f0b429;
+  --accent:  #7fae2e;
+  --accent-rgb: 127,174,46;
+  --warn:    #f0b429;
+  --warn-rgb: 240,180,41;
   --accent2: #3fb950;
   --blue:    #58a6ff;
   --danger:  #f85149;
@@ -103,7 +106,7 @@ html, body { height: 100%; overflow: hidden; font-family: 'Manrope', sans-serif;
 /* ── BADGES ── */
 .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; }
 .badge-green  { background: rgba(63,185,80,0.15); color: var(--accent2); border: 1px solid rgba(63,185,80,0.3); }
-.badge-yellow { background: rgba(240,180,41,0.15); color: var(--accent); border: 1px solid rgba(240,180,41,0.3); }
+.badge-yellow { background: rgba(var(--warn-rgb),0.15); color: var(--warn); border: 1px solid rgba(var(--warn-rgb),0.3); }
 .badge-red    { background: rgba(248,81,73,0.15); color: var(--danger); border: 1px solid rgba(248,81,73,0.3); }
 .badge-blue   { background: rgba(88,166,255,0.15); color: var(--blue); border: 1px solid rgba(88,166,255,0.3); }
 .badge-purple { background: rgba(188,140,255,0.15); color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
@@ -149,7 +152,7 @@ button, input, textarea, select, a { touch-action: manipulation; }
 /* iOS Input-Zoom verhindern */
 .form-input, input, textarea, select { font-size: max(16px, 0.9rem) !important; }
 /* Fokus */
-.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,180,41,0.15); outline: none; }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.15); outline: none; }
 /* Smooth Scroll */
 .scroll-body, .modal-sheet { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
 /* Aktiv-Feedback */
@@ -312,7 +315,7 @@ html { overscroll-behavior-y: contain; }
 
     <!-- Register Form -->
     <div id="pane-register" style="display:none" class="form-card" style="margin-top:0;border-radius:0 0 14px 14px">
-      <div style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.3);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.8rem;color:var(--accent)">
+      <div style="background:rgba(var(--accent-rgb),0.1);border:1px solid rgba(var(--accent-rgb),0.3);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.8rem;color:var(--accent)">
         ℹ️ Neue Fahrschule registrieren – nach Prüfung durch den Administrator wird Ihr Konto freigeschaltet.
       </div>
       <div class="form-group">
@@ -414,7 +417,7 @@ html { overscroll-behavior-y: contain; }
   </div>
 
   <!-- FAB -->
-  <button onclick="openAddLehrer()" id="fsa-fab" style="position:fixed;bottom:calc(var(--safe-bottom)+24px);right:22px;width:56px;height:56px;border-radius:50%;background:var(--accent);border:none;color:#0d1117;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 20px rgba(240,180,41,0.4);display:none">+</button>
+  <button onclick="openAddLehrer()" id="fsa-fab" style="position:fixed;bottom:calc(var(--safe-bottom)+24px);right:22px;width:56px;height:56px;border-radius:50%;background:var(--accent);border:none;color:#0d1117;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 20px rgba(var(--accent-rgb),0.4);display:none">+</button>
 </div>
 
 <!-- ══════════════════════════════════════════ -->
@@ -928,8 +931,8 @@ function renderAlleNutzer() {
   const statusPill = st => {
     if (st === 'aktiv') return '<span style="display:inline-block;background:rgba(63,185,80,0.15);color:var(--accent2);border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:700">Aktiv</span>';
     if (st === 'gesperrt') return '<span style="display:inline-block;background:rgba(248,81,73,0.15);color:var(--danger);border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:700">Gesperrt</span>';
-    if (st === 'zahlung_offen') return '<span style="display:inline-block;background:rgba(240,180,41,0.15);color:var(--accent);border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:700">💳 Zahlung offen</span>';
-    if (st === 'ausstehend') return '<span style="display:inline-block;background:rgba(240,180,41,0.15);color:var(--accent);border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:700">Wartet</span>';
+    if (st === 'zahlung_offen') return '<span style="display:inline-block;background:rgba(var(--warn-rgb),0.15);color:var(--warn);border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:700">💳 Zahlung offen</span>';
+    if (st === 'ausstehend') return '<span style="display:inline-block;background:rgba(var(--warn-rgb),0.15);color:var(--warn);border-radius:6px;padding:2px 7px;font-size:0.68rem;font-weight:700">Wartet</span>';
     return '<span style="color:var(--muted);font-size:0.68rem">–</span>';
   };
   // Zuletzt aktiv: 'Heute 14:05' / 'Gestern' / 'vor 12 Tagen' (rot ab 30 Tagen); 0 = noch nie erfasst
@@ -1004,7 +1007,7 @@ function renderAlleNutzer() {
   body.innerHTML =
     '<div class="kpi-row">'
     + '<div class="kpi"><div class="kpi-val" style="color:var(--accent)">' + gesamt + '</div><div class="kpi-lbl">Gesamt</div></div>'
-    + '<div class="kpi"><div class="kpi-val" style="color:#f0b429">' + fahrschulen.length + '</div><div class="kpi-lbl">🏫 Fahrschulen</div></div>'
+    + '<div class="kpi"><div class="kpi-val" style="color:var(--accent)">' + fahrschulen.length + '</div><div class="kpi-lbl">🏫 Fahrschulen</div></div>'
     + '<div class="kpi"><div class="kpi-val" style="color:#58a6ff">' + alleFahrlehrer.length + '</div><div class="kpi-lbl">👤 Fahrlehrer</div></div>'
     + '</div>'
     + warnHTML
@@ -1068,7 +1071,7 @@ function renderLehrer() {
     const loeschBtn = '<div style="margin-top:8px">'
       + '<button id="btn-del-lehrer-'+l.id+'" data-armed="0" onclick="deleteLehrerComplete(\''+attrJs(l.id)+'\',\''+attrJs(l.name||'Fahrlehrer')+'\')" style="width:100%;background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:7px;font-size:0.74rem;font-weight:700;cursor:pointer">🗑️ Löschen</button>'
       + '</div>';
-    return '<div class="list-item" style="'+(l.status==='ausstehend'?'border:1px solid rgba(240,180,41,0.3);background:rgba(240,180,41,0.04)':'')+'">'
+    return '<div class="list-item" style="'+(l.status==='ausstehend'?'border:1px solid rgba(var(--warn-rgb),0.3);background:rgba(var(--warn-rgb),0.04)':'')+'">'
       + '<div class="list-avatar" style="background:#58a6ff20;color:#58a6ff">'+initial+'</div>'
       + '<div class="list-info" style="flex:1">'
       + '<div class="list-name">'+name+'</div>'
@@ -1383,7 +1386,7 @@ async function renderAbos() {
           <div style="font-size:1.8rem;font-weight:800;font-family:'Syne',sans-serif;color:var(--muted)">${free.length}</div>
           <div style="font-size:0.7rem;color:var(--muted)">Free-Nutzer</div>
         </div>
-        <div style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.3);border-radius:12px;padding:14px;text-align:center">
+        <div style="background:rgba(var(--accent-rgb),0.1);border:1px solid rgba(var(--accent-rgb),0.3);border-radius:12px;padding:14px;text-align:center">
           <div style="font-size:1.8rem;font-weight:800;font-family:'Syne',sans-serif;color:var(--accent)">${mrr.toFixed(2)} €</div>
           <div style="font-size:0.7rem;color:var(--muted)">MRR (geschätzt)</div>
         </div>
@@ -1395,7 +1398,7 @@ async function renderAbos() {
 
     // Abo-Tabelle
     const aboLabel = { free:'Free', gratis:'🎁 Gratis', solo:'Solo', bis5:'bis 5 FL', bis10:'bis 10 FL', bis15:'bis 15 FL', unbegrenzt:'Unbegrenzt', pro_monat:'Pro Monat', pro_jahr:'Pro Jahr' };
-    const aboBg    = { free:'var(--surface)', gratis:'rgba(163,113,247,0.14)', solo:'rgba(88,166,255,0.1)', bis5:'rgba(63,185,80,0.1)', bis10:'rgba(63,185,80,0.1)', bis15:'rgba(63,185,80,0.1)', unbegrenzt:'rgba(240,180,41,0.1)', pro_monat:'rgba(63,185,80,0.1)', pro_jahr:'rgba(240,180,41,0.1)' };
+    const aboBg    = { free:'var(--surface)', gratis:'rgba(163,113,247,0.14)', solo:'rgba(88,166,255,0.1)', bis5:'rgba(63,185,80,0.1)', bis10:'rgba(63,185,80,0.1)', bis15:'rgba(63,185,80,0.1)', unbegrenzt:'rgba(var(--accent-rgb),0.1)', pro_monat:'rgba(63,185,80,0.1)', pro_jahr:'rgba(var(--accent-rgb),0.1)' };
     const aboColor = { free:'var(--muted)', gratis:'#a371f7', solo:'#58a6ff', bis5:'var(--accent2)', bis10:'var(--accent2)', bis15:'var(--accent2)', unbegrenzt:'var(--accent)', pro_monat:'var(--accent2)', pro_jahr:'var(--accent)' };
 
     const rowsHTML = alle.map(fs => {
@@ -1438,7 +1441,7 @@ async function renderAbos() {
               <div style="width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:3px;left:${fs.kalenderAktiv ? '23px' : '3px'};transition:0.2s"></div>
             </div>
           </div>
-          ${(fs.aboPlaner && !fs.kalenderAktiv) ? `<div style="margin-top:8px;background:rgba(240,180,41,0.12);border:1px solid rgba(240,180,41,0.4);border-radius:8px;padding:6px 10px;font-size:0.72rem;color:var(--accent);font-weight:700">💳 Planer bezahlt – bitte oben freischalten</div>` : ''}
+          ${(fs.aboPlaner && !fs.kalenderAktiv) ? `<div style="margin-top:8px;background:rgba(var(--warn-rgb),0.12);border:1px solid rgba(var(--warn-rgb),0.4);border-radius:8px;padding:6px 10px;font-size:0.72rem;color:var(--warn);font-weight:700">💳 Planer bezahlt – bitte oben freischalten</div>` : ''}
           ${ABO_ENABLED ? `
             <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
               ${fs.status === 'zahlung_offen'
@@ -1446,7 +1449,7 @@ async function renderAbos() {
                      <span style="background:rgba(248,81,73,0.15);color:var(--danger);border-radius:6px;padding:3px 9px;font-size:0.7rem;font-weight:700">💳 Zahlung offen${fs.autoLocked?' (auto)':''}</span>
                      <button onclick="setZahlungStatus('${fs.id}','aktiv')" style="flex:1;background:rgba(63,185,80,0.15);border:1px solid rgba(63,185,80,0.4);color:var(--accent2);border-radius:8px;padding:7px;font-size:0.74rem;font-weight:700;cursor:pointer">✅ Zahlung erhalten – entsperren</button>
                    </div>`
-                : `<button onclick="setZahlungStatus('${fs.id}','zahlung_offen')" style="width:100%;background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.4);color:var(--accent);border-radius:8px;padding:7px;font-size:0.74rem;font-weight:700;cursor:pointer">💳 Wegen Zahlung sperren</button>`
+                : `<button onclick="setZahlungStatus('${fs.id}','zahlung_offen')" style="width:100%;background:rgba(var(--warn-rgb),0.1);border:1px solid rgba(var(--warn-rgb),0.4);color:var(--warn);border-radius:8px;padding:7px;font-size:0.74rem;font-weight:700;cursor:pointer">💳 Wegen Zahlung sperren</button>`
               }
             </div>` : ''}
         </div>`;
@@ -1486,7 +1489,7 @@ async function renderAbos() {
               <div style="width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:3px;left:${l.kalenderAktiv ? '23px' : '3px'};transition:0.2s"></div>
             </div>
           </div>
-          ${(l.aboPlaner && !l.kalenderAktiv) ? `<div style="margin-top:8px;background:rgba(240,180,41,0.12);border:1px solid rgba(240,180,41,0.4);border-radius:8px;padding:6px 10px;font-size:0.72rem;color:var(--accent);font-weight:700">💳 Planer bezahlt – bitte oben freischalten</div>` : ''}
+          ${(l.aboPlaner && !l.kalenderAktiv) ? `<div style="margin-top:8px;background:rgba(var(--warn-rgb),0.12);border:1px solid rgba(var(--warn-rgb),0.4);border-radius:8px;padding:6px 10px;font-size:0.72rem;color:var(--warn);font-weight:700">💳 Planer bezahlt – bitte oben freischalten</div>` : ''}
         </div>`;
     }).join('');
 
@@ -2154,7 +2157,7 @@ function renderSuperadmin() {
             +'<button onclick="event.stopPropagation();setFsStatus(\''+fs.id+'\',\'gesperrt\')" style="flex:1;background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);color:var(--danger);border-radius:8px;padding:8px;font-size:0.78rem;font-weight:700;cursor:pointer">🚫 Ablehnen</button>'
             +'</div>'
           : '';
-        var borderStyle = fs.status==='ausstehend' ? 'border:1px solid rgba(240,180,41,0.3);background:rgba(240,180,41,0.04)' : '';
+        var borderStyle = fs.status==='ausstehend' ? 'border:1px solid rgba(var(--warn-rgb),0.3);background:rgba(var(--warn-rgb),0.04)' : '';
         return '<div class="list-item" onclick="openFsDetail(\''+fs.id+'\')" style="'+borderStyle+'">'
           +'<div class="list-avatar" style="background:'+color+'20;color:'+color+'">'+initial+'</div>'
           +'<div class="list-info" style="flex:1">'
@@ -2458,7 +2461,7 @@ async function renderFsAdmin() {
         </div>
         ${lehrer.map(l => `
           <div class="list-item" onclick="openLehrerDetail('${l.id}')">
-            <div class="list-avatar" style="background:rgba(240,180,41,0.15);color:var(--accent)">
+            <div class="list-avatar" style="background:rgba(var(--accent-rgb),0.15);color:var(--accent)">
               ${escHtml((l.name||'?').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase())}
             </div>
             <div class="list-info">
