@@ -25,7 +25,7 @@ const pruefe = (text, bed) => { if (bed) { ok++; console.log('  ✓', text); } e
 console.log('Hosting: veroeffentlichte Dateien');
 const dateien = listFiles(join(wurzel, konfig.hosting.public), konfig.hosting.ignore);
 
-const VERBOTEN = [/^\./, /\/\./, /^functions\//, /^tests\//, /^werkzeug\//, /node_modules\//,
+const VERBOTEN = [/^datenschutz-doku\//, /^\./, /\/\./, /^functions\//, /^tests\//, /^werkzeug\//, /node_modules\//,
   /^firebase\.json$/, /^firestore\.rules$/, /^firestore\.indexes\.json$/, /^storage\.rules$/, /\.log$/, /\.md$/];
 const leck = dateien.filter((d) => VERBOTEN.some((r) => r.test(d)));
 pruefe(`nichts Internes dabei${leck.length ? ': ' + leck.slice(0, 5).join(', ') : ''}`, leck.length === 0);

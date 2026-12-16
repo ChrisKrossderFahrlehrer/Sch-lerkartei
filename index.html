@@ -29,8 +29,6 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<!-- EmailJS: Benachrichtigung bei neuer Registrierung -->
-<script src="./vendor/emailjs-browser-4.4.1.min.js" defer></script>
 <script src="./vendor/qrcodejs-1.0.0.min.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="author" content="ChrisKross der Fahrlehrer (Chriskoo)">
@@ -1965,7 +1963,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <u>Schutzmechanismen:</u> Zum Schutz der Google-Nutzerdaten vor unbefugtem Zugriff, Verlust oder Veränderung setzt FahrSync robuste technische, organisatorische und physische Sicherheitsmaßnahmen ein. Sämtliche Datenübertragung zwischen Endgerät und unseren Servern erfolgt ausschließlich verschlüsselt über branchenübliches HTTPS (TLS). Gespeicherte Daten liegen in einer isolierten Datenbankumgebung (Google Cloud/Firebase, Region europe-west3) mit streng kontrolliertem Zugriff, der serverseitig pro Fahrschule bzw. Fahrlehrer technisch durchgesetzt wird. Der Zugriff auf den Google-Kalender selbst erfolgt ausschließlich nach ausdrücklicher Zustimmung des Fahrlehrers über den offiziellen OAuth-2.0-Anmeldevorgang von Google. Die dabei ausgestellten Zugriffs-Tokens werden verschlüsselt und ausschließlich serverseitig gespeichert, nicht im Browser. Der Fahrlehrer kann die Verbindung jederzeit in den FahrSync-Einstellungen trennen oder den Zugriff direkt über sein Google-Konto (<a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Konto-Berechtigungen</a>) widerrufen.<br><br>
 
       <strong style="color:var(--text)">6. Weitere eingesetzte Dienstleister</strong><br>
-      Für den Versand automatischer Benachrichtigungs-E-Mails (z.B. bei Neuregistrierungen oder Passwort-Zurücksetzung) werden die Dienste EmailJS sowie das E-Mail-Postfach des Betreibers bei IONOS SE (Elgendorfer Str. 57, 56410 Montabaur) genutzt. Dabei werden lediglich die für die jeweilige Benachrichtigung notwendigen Angaben (z.B. Name, E-Mail-Adresse) übermittelt. Soweit bei EmailJS eine Verarbeitung außerhalb der EU/des EWR stattfindet, ist diese über die EU-Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c DSGVO abgesichert; Schülerdaten werden dorthin nicht übermittelt.<br>
+      Für den Versand automatischer Benachrichtigungs-E-Mails (z.B. bei Neuregistrierungen, Passwort-Anfragen, Kontaktanfragen oder Terminabsagen) wird ausschließlich das E-Mail-Postfach des Betreibers bei IONOS SE (Elgendorfer Str. 57, 56410 Montabaur, Rechenzentren in Deutschland) genutzt; ausgelöst wird der Versand von unseren Server-Funktionen in Frankfurt am Main. Dabei werden lediglich die für die jeweilige Benachrichtigung notwendigen Angaben (z.B. Name, E-Mail-Adresse) übermittelt. Ein Versand über Dienste außerhalb der EU findet nicht statt.<br>
       <u>E-Mails aus dem Kalender:</u> Hat die Fahrschule bei einem Fahrschüler eine E-Mail-Adresse hinterlegt, erhält dieser eine E-Mail, wenn sein Fahrlehrer eine gebuchte Fahrstunde absagt oder – sofern er auf der Warteliste steht – ein Termin frei wird. Die E-Mails werden vom Server über das Postfach des Betreibers versendet; sie enthalten nur den Vornamen des Empfängers, den Namen des Fahrlehrers und der Fahrschule, den Termin sowie den persönlichen Buchungslink. Jede E-Mail geht an genau einen Empfänger. Ohne hinterlegte Adresse wird keine E-Mail versendet.<br>
       <u>Push-Benachrichtigungen</u> werden über Firebase Cloud Messaging der Google Ireland Ltd. zugestellt; übermittelt werden das Geräte-Token und der Text der Benachrichtigung. Benachrichtigungen, die auf dem Sperrbildschirm erscheinen, nennen bei Stornierungen keine Schülernamen.<br><br>
 
@@ -1978,6 +1976,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       • Terminanfragen und Nachrichten aus der öffentlichen Terminbuchung: 90 Tage<br>
       • Benachrichtigungs-E-Mails aus der früheren Versandwarteschlange (wird nicht mehr befüllt): 90 Tage<br>
       • Anonyme Anmeldungen im Schüler-Portal: 60 Tage nach der letzten Nutzung<br><br>
+      <u>Datensicherung:</u> Zum Schutz vor Datenverlust erstellt die Datenbank automatisch Sicherungen – täglich (aufbewahrt 7 Tage) und wöchentlich (aufbewahrt 12 Wochen), ebenfalls ausschließlich in Frankfurt am Main. Gelöschte Daten sind deshalb noch bis zu 12 Wochen in diesen Sicherungen enthalten; danach werden sie automatisch entfernt. Die Sicherungen sind nicht allgemein zugänglich und werden nur genutzt, um nach einem technischen Fehler oder Datenverlust Daten wiederherzustellen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO bzw. Art. 32 DSGVO (Verfügbarkeit und Belastbarkeit der Systeme).<br><br>
       <u>Ausnahme:</u> Rechnungen werden von der Löschung ausgenommen, solange die gesetzlichen Aufbewahrungspflichten bestehen (§ 14b UStG, § 147 AO). Rechtsgrundlage hierfür ist Art. 6 Abs. 1 lit. c DSGVO (rechtliche Verpflichtung).<br><br>
 
       <strong style="color:var(--text)">8. Ihre Rechte als betroffene Person</strong><br>
@@ -2015,7 +2014,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       <strong style="color:var(--text)">16. Chat-Bilder</strong><br>
       Im Chat zwischen Fahrlehrer und Fahrschüler können optional Bilder übermittelt werden. Diese werden vor dem Hochladen automatisch verkleinert und ausschließlich in Frankfurt am Main (EU, Region europe-west3) gespeichert. Der Zugriff ist technisch auf den jeweils zuständigen Fahrlehrer sowie den betreffenden Fahrschüler beschränkt: Nur sie erhalten nach der Anmeldung eine nicht erratbare Abrufadresse; diese wird weder veröffentlicht noch weitergegeben und verliert mit dem Löschen des Bildes ihre Gültigkeit. Löscht der Fahrlehrer den Fahrschüler, werden die zugehörigen Bilder mitgelöscht. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO).<br><br>
 
-      <span style="font-size:0.72rem;color:var(--muted)">Stand: November 2026</span>
+      <span style="font-size:0.72rem;color:var(--muted)">Stand: Dezember 2026</span>
     </div>
     <button class="btn-sheet-cancel" onclick="document.getElementById('datenschutz-modal').classList.remove('open')" style="margin-top:16px">Schließen</button>
   </div>
@@ -2080,6 +2079,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
   </div>
   <div id="start-check" style="display:none"></div>
   <div id="anmeldungen-hinweis" style="display:none"></div>
+  <div id="aufbewahrung-hinweis" style="display:none"></div>
   <div id="abc-bar" class="abc-bar" style="display:none"></div>
   <div class="student-scroll" id="student-list">
     <div class="empty-state" id="initial-empty-state"><div class="ei">🚗</div><p>Noch keine Schüler angelegt.</p></div>
@@ -2630,6 +2630,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     <button class="btn-sheet-cancel" onclick="document.getElementById('fsprofil-modal').classList.remove('open')" style="margin-top:14px">Schließen</button>
   </div>
 </div>
+<!-- ALTE AKTEN: archivierte Schueler nach Ablauf der Aufbewahrungsfrist -->
+<div class="modal-overlay" id="aufbewahrung-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="sheet-title" style="margin:0">🗂️ Alte Akten</div>
+      <button class="btn-icon-sm" aria-label="Schließen" onclick="document.getElementById('aufbewahrung-modal').classList.remove('open')">✕</button>
+    </div>
+    <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:12px">
+      Daten sollten nur so lange aufbewahrt werden, wie es nötig oder gesetzlich vorgeschrieben ist. Hier siehst du archivierte (bestandene) Schüler, deren Aufbewahrungsfrist abgelaufen ist.
+      <b>Es wird nichts automatisch gelöscht</b> – du entscheidest. „Löschen“ legt die Akte in den Papierkorb, dort ist sie noch 90 Tage wiederherstellbar.
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="aufbewahrung-jahre">Aufbewahrungsfrist nach Abschluss</label>
+      <select class="form-input" id="aufbewahrung-jahre" onchange="speichereAufbewahrung(this.value)"></select>
+      <div style="font-size:0.72rem;color:var(--muted);line-height:1.5;margin-top:6px">Welche Frist für dich gilt (z. B. für Ausbildungsnachweise nach dem Fahrlehrergesetz oder für Rechnungsunterlagen), klärst du am besten mit deinem Verband oder Steuerberater.</div>
+    </div>
+    <div id="aufbewahrung-liste"></div>
+  </div>
+</div>
+<!-- APP-SPERRE MIT PIN (app-sperre.js) -->
+<div class="modal-overlay" id="appsperre-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="sheet-title" style="margin:0">🔒 App-Sperre mit PIN</div>
+      <button class="btn-icon-sm" aria-label="Schließen" onclick="document.getElementById('appsperre-modal').classList.remove('open')">✕</button>
+    </div>
+    <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;margin-bottom:14px">
+      Nach der eingestellten Zeit ohne Nutzung – und bei jedem Neustart – fragt FahrSync auf <b>diesem Gerät</b> nach deiner PIN.
+      PIN vergessen? Dann meldest du dich einfach ab und wieder mit E-Mail und Passwort an.
+    </div>
+    <div id="appsperre-status" style="font-size:0.85rem;font-weight:700;margin-bottom:12px"></div>
+    <div class="form-group"><label class="form-label" for="appsperre-pin1">Neue PIN (4–6 Ziffern)</label><input class="form-input" id="appsperre-pin1" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+    <div class="form-group"><label class="form-label" for="appsperre-pin2">PIN wiederholen</label><input class="form-input" id="appsperre-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+    <div class="form-group"><label class="form-label" for="appsperre-min">Sperren nach</label><select class="form-input" id="appsperre-min"></select></div>
+    <div id="appsperre-meldung" style="font-size:0.8rem;min-height:18px;text-align:center;margin-bottom:8px"></div>
+    <button class="btn-main" onclick="speichereAppSperre()" style="margin-bottom:8px">💾 Sperre einschalten / PIN ändern</button>
+    <button class="btn-sheet-cancel" id="appsperre-aus" onclick="appSperreAus()" style="display:none">Sperre ausschalten</button>
+  </div>
+</div>
 <!-- MEIN TAG: heutige Fahrstunden mit dem, was zuletzt nicht gut lief -->
 <div class="modal-overlay" id="meintag-modal" onclick="closeModal(event)">
   <div class="modal-sheet">
@@ -2703,6 +2742,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         <button class="btn-sheet-cancel" id="btn-abo-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');aboVerwaltenOeffnen()">💳 Abo verwalten &amp; kündigen</button>
         <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openMeineRechnungen()" style="background:var(--surface2);margin-bottom:8px">🧾 Meine Rechnungen</button>
         <button class="btn-sheet-cancel" id="btn-invite-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openInviteModal()">👥 Fahrlehrer einladen</button>
+      </div>
+    </details>
+    <details class="einst-gruppe">
+      <summary>🔒 Sicherheit</summary>
+      <div class="einst-inhalt">
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openAppSperre()" style="background:var(--surface2);margin-bottom:8px">🔒 App-Sperre mit PIN</button>
+        <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openAufbewahrung()" style="background:var(--surface2);margin-bottom:8px">🗂️ Alte Akten &amp; Aufbewahrungsfrist</button>
+        <div style="font-size:0.7rem;color:var(--muted);line-height:1.45;padding:0 4px 8px">Schützt die Schülerdaten, wenn das Handy verloren geht oder offen herumliegt. Gilt nur für dieses Gerät.</div>
       </div>
     </details>
     <details class="einst-gruppe" id="einst-gewinnen" style="display:none">
@@ -3550,6 +3597,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL, listAll, deleteObject } f
 import { AN_KATEGORIEN, nachweisHtml, zeigeDruckansicht } from "./nachweis.js";
 import { listeLesen, VORLAGE_CSV, IMPORT_MAX } from "./schueler-import.js";
 import { erkenneMaengel, notizAnhaengen } from "./diktat.js";
+import { appSperreStarten, appSperreNeuGestartet, sperreEinrichten, sperreEntfernen, sperreLesen, pinGueltig, SPERRE_MINUTEN } from "./app-sperre.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD490kLzTOq3h3VdQ9ZqWZd_aXcDRfxBOs",
@@ -4445,31 +4493,12 @@ window.doRegister = async () => {
   }
 };
 
-// ── E-MAIL BENACHRICHTIGUNG (EmailJS) ────────────────────────
-// ⚠️ Gleiche Keys wie in adk-platform.html eintragen (emailjs.com):
-const EMAILJS_PUBLIC_KEY  = 'q9zZvHyjKfj2iZiCe';
-const EMAILJS_SERVICE_ID  = 'service_apg0epo';
-const EMAILJS_TEMPLATE_ID = 'template_54i7mm8';
-
-function sendRegistrationNotification({ name, email, username, typ, code }) {
-  if (EMAILJS_PUBLIC_KEY.includes('DEIN_')) {
-    console.warn('EmailJS nicht konfiguriert — Benachrichtigung übersprungen');
-    return;
-  }
-  try {
-    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-      to_email: 'kontakt@fahrsync.de',
-      fs_name:  (typ ? '[' + typ + '] ' : '') + name,
-      inhaber:  name,
-      email:    email,
-      stadt:    'Benutzername: ' + username + (code ? ' · Fahrschul-Code: ' + code : ''),
-      datum:    new Date().toLocaleString('de-DE'),
-      link:     'https://fahrsync.de/adk-platform.html'
-    }).then(() => console.log('✅ Registrierungs-Info an kontakt@fahrsync.de gesendet'))
-      .catch(err => console.error('EmailJS:', err));
-  } catch(e) { console.error('EmailJS Init:', e); }
-}
+// ── BENACHRICHTIGUNG BEI NEUER REGISTRIERUNG ──────────────────────
+// Frueher per EmailJS aus dem Browser (ggf. Verarbeitung ausserhalb der EU).
+// Jetzt verschickt der Server die Mail an den Betreiber, sobald das
+// users-Dokument angelegt ist (functions: neueRegistrierungMelden). Die
+// Aufrufe bleiben bestehen, damit der Ablauf unveraendert ist.
+function sendRegistrationNotification() { /* serverseitig, siehe oben */ }
 
 
 /* ==== AMTLICHER AUSBILDUNGSNACHWEIS (Anlage 3 DV-FahrlG) aus der Kartei ====
@@ -5036,21 +5065,8 @@ window.requestPasswordReset = async () => {
       createdAt: Date.now()
     });
 
-    // 2. E-Mail an Admin (non-blocking, nutzt EmailJS-Config oben)
-    if (!EMAILJS_PUBLIC_KEY.includes('DEIN_')) {
-      try {
-        emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-          to_email: 'kontakt@fahrsync.de',
-          fs_name:  '🔑 PASSWORT-RESET ANFRAGE',
-          inhaber:  username,
-          email:    kontakt,
-          stadt:    'Firebase Console → Authentication → ' + username + '@fahrschule-kartei.app → Passwort zurücksetzen',
-          datum:    new Date().toLocaleString('de-DE'),
-          link:     'https://console.firebase.google.com/project/fahrschule-ebc65/authentication/users'
-        }).catch(err => console.error('EmailJS:', err));
-      } catch(e) { console.error('EmailJS:', e); }
-    }
+    // 2. Die Mail an den Betreiber verschickt jetzt der Server
+    //    (functions: passwortAnfrageMelden) - kein EmailJS mehr.
 
     document.getElementById('pw-reset-step1').style.display = 'none';
     document.getElementById('pw-reset-step2').style.display = 'block';
@@ -5723,6 +5739,9 @@ onAuthStateChanged(auth, async (user) => {
   // Sekunden der Ladebildschirm (bzw. die Kartei) stehen; kommt der Nutzer
   // in der Zeit, geht es normal weiter.
   if (user) {
+    // App-Sperre mit PIN (falls auf diesem Geraet eingerichtet): sofort
+    // sperren, bevor Schuelerdaten sichtbar werden.
+    try { appSperreStarten(user.uid, () => doLogout()); } catch(e) { console.warn('App-Sperre:', e); }
     window.__authNutzerGesehen = true;
     window.__selbstAbgemeldet = false;
     if (window.__nullTimer) { clearTimeout(window.__nullTimer); window.__nullTimer = null; }
@@ -5877,6 +5896,8 @@ onAuthStateChanged(auth, async (user) => {
         window.__stundenDauer = stundenDauerPruefen(profil.stundenDauer) || 45;
         // Geplante Fahrstunden je Klasse (eigene Vorgabe der Fahrschule)
         window.__zielJeKlasse = (profil.zielStundenJeKlasse && typeof profil.zielStundenJeKlasse === 'object') ? profil.zielStundenJeKlasse : {};
+        // Aufbewahrungsfrist fuer archivierte Akten (nur Hinweis, nie automatisch geloescht)
+        window.__aufbewahrungJahre = AUFBEWAHRUNG_JAHRE.includes(profil.aufbewahrungJahre) ? profil.aufbewahrungJahre : 4;
         try { const bi = document.getElementById('btn-invite-settings');
           if (bi && (profil.typ === 'fahrschule' || profil.rolle === 'fahrschul-admin')) bi.style.display = 'block';
         } catch(e) {}
@@ -6169,6 +6190,7 @@ function listenStudents() {
     renderList();
     if (activeId) renderDetail();
     try { aktualisiereStartCheck(); } catch(e) {}
+    try { aufbewahrungHinweis(); } catch(e) {}
     ladeBroadcast(); // Nachricht vom SuperAdmin prüfen/anzeigen
 
     // Datenschutzfreundlich: nur die ANZAHL (nicht die Daten) ins eigene users-Doc
@@ -9497,6 +9519,114 @@ window.diktatUmschalten = () => {
     knopf.textContent = '🎤 Sprechen'; knopf.style.borderColor = 'var(--border)'; knopf.style.color = 'var(--text)';
   };
   try { r.start(); } catch (e) { r.onend(); }
+};
+
+// ── ALTE AKTEN (Aufbewahrungsfrist) ────────────────────────────────
+// Archivierte (bestandene) Schueler, deren Frist abgelaufen ist, werden nur
+// VORGESCHLAGEN - nie automatisch geloescht. "Loeschen" nutzt den
+// Papierkorb (90 Tage wiederherstellbar), "Behalten" blendet die Akte fuer
+// ein Jahr aus. Nur fuer den Inhaber (er entscheidet fuer die Fahrschule).
+const AUFBEWAHRUNG_JAHRE = [2, 3, 4, 5, 6, 10];
+function alteAkten() {
+  const jahre = window.__aufbewahrungJahre || 4;
+  const grenze = Date.now() - jahre * 365.25 * 86400000;
+  const jetzt = Date.now();
+  return (students || []).filter(s => s.archiviert && s.archivGrund !== 'geloescht'
+    && s.archiviertAm && s.archiviertAm < grenze && !(s.aufbewahrenBis > jetzt));
+}
+function aufbewahrungHinweis() {
+  const box = document.getElementById('aufbewahrung-hinweis'); if (!box) return;
+  let spaeter = 0; try { spaeter = parseInt(localStorage.getItem('fs_aufbewahrung_spaeter') || '0', 10) || 0; } catch (e) {}
+  const n = window.__billingOwner ? alteAkten().length : 0;
+  if (!n || spaeter > Date.now()) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'block';
+  box.innerHTML = '<div class="card" style="display:flex;width:calc(100% - 24px);margin:10px 12px 4px;padding:12px 14px;gap:12px;align-items:center;box-sizing:border-box">'
+    + '<span style="font-size:1.4rem">🗂️</span><button type="button" onclick="openAufbewahrung()" style="flex:1;background:none;border:none;color:var(--text);text-align:left;font:inherit;cursor:pointer;padding:0"><b>' + n + (n === 1 ? ' alte Akte' : ' alte Akten') + ' über der Aufbewahrungsfrist</b>'
+    + '<span style="display:block;font-size:0.75rem;color:var(--muted)">Antippen zum Ansehen – nichts wird automatisch gelöscht</span></button>'
+    + '<button type="button" onclick="aufbewahrungSpaeter()" aria-label="Später erinnern" style="background:none;border:none;color:var(--muted);font-size:0.72rem;cursor:pointer">Später</button></div>';
+}
+window.aufbewahrungSpaeter = () => { try { localStorage.setItem('fs_aufbewahrung_spaeter', String(Date.now() + 30 * 86400000)); } catch (e) {} aufbewahrungHinweis(); };
+window.openAufbewahrung = () => {
+  const j = window.__aufbewahrungJahre || 4;
+  document.getElementById('aufbewahrung-jahre').innerHTML = AUFBEWAHRUNG_JAHRE.map(x => `<option value="${x}" ${x === j ? 'selected' : ''}>${x} Jahre nach Abschluss</option>`).join('');
+  aufbewahrungZeichnen();
+  document.getElementById('aufbewahrung-modal').classList.add('open');
+};
+window.speichereAufbewahrung = async (wert) => {
+  const j = parseInt(wert, 10);
+  if (!AUFBEWAHRUNG_JAHRE.includes(j)) return;
+  window.__aufbewahrungJahre = j;
+  try { if (currentUser && !window.__DEMO) await dbUpd(doc(db, 'users', currentUser.uid), { aufbewahrungJahre: j }); }
+  catch (e) { console.warn('Aufbewahrungsfrist speichern:', e); toast('Speichern fehlgeschlagen'); }
+  aufbewahrungZeichnen(); aufbewahrungHinweis();
+};
+function aufbewahrungZeichnen() {
+  const box = document.getElementById('aufbewahrung-liste'); if (!box) return;
+  const liste = alteAkten().sort((a, b) => a.archiviertAm - b.archiviertAm);
+  if (!window.__billingOwner && !window.__DEMO) { box.innerHTML = '<div style="color:var(--muted);font-size:0.82rem">Über alte Akten entscheidet der Inhaber der Fahrschule.</div>'; return; }
+  if (!liste.length) { box.innerHTML = '<div style="text-align:center;padding:14px;color:var(--muted);font-size:0.85rem">✓ Keine Akten über der Frist.</div>'; return; }
+  box.innerHTML = `<div style="font-size:0.78rem;font-weight:700;margin-bottom:8px">${liste.length} ${liste.length === 1 ? 'Akte' : 'Akten'} über der Frist</div>`
+    + liste.map(s => `<div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--border)">
+        <div style="flex:1;min-width:0"><b>${escHtml(s.vorname)} ${escHtml(s.nachname)}</b>
+          <div style="font-size:0.72rem;color:var(--muted)">Abgeschlossen am ${new Date(s.archiviertAm).toLocaleDateString('de-DE')}</div></div>
+        <button class="btn-sheet-cancel" style="margin:0;width:auto;padding:8px 10px;font-size:0.75rem" onclick="aktenBehalten('${s.id}')">Behalten</button>
+        <button class="btn-sheet-cancel" style="margin:0;width:auto;padding:8px 10px;font-size:0.75rem;color:var(--danger);border-color:rgba(248,81,73,0.4)" onclick="altenSchuelerLoeschen('${s.id}')">Löschen</button>
+      </div>`).join('');
+}
+window.aktenBehalten = async (id) => {
+  try { await dbUpd(doc(db, 'students', id), { aufbewahrenBis: Date.now() + 365 * 86400000 }); toast('Wird für ein weiteres Jahr aufbewahrt'); }
+  catch (e) { console.warn('Behalten:', e); toast('Das hat nicht geklappt'); }
+  aufbewahrungZeichnen(); aufbewahrungHinweis();
+};
+window.altenSchuelerLoeschen = async (id) => {
+  const s = getStudent(id); if (!s) return;
+  if (!confirm(`${s.vorname} ${s.nachname} löschen?\n\nDie Akte kommt in den Papierkorb (📦 Archiv → „Gelöscht“) und kann dort ${PAPIERKORB_TAGE} Tage lang wiederhergestellt werden. Danach wird sie endgültig gelöscht.`)) return;
+  try {
+    const jetzt = Date.now();
+    // Dieselben Felder wie deleteStudent() - also derselbe Papierkorb.
+    await dbUpd(doc(db, 'students', id), {
+      archiviert: true, archiviertAm: jetzt, archivGrund: 'geloescht',
+      geloeschtAm: jetzt, geloeschtVon: currentUser?.uid || null, pinned: false,
+      vorLoeschung: { archiviert: !!s.archiviert, archiviertAm: s.archiviertAm || null, pinned: !!s.pinned }
+    });
+    toast(`🗑️ ${s.vorname} ${s.nachname} liegt im Papierkorb`);
+  } catch (e) { console.warn('Alte Akte löschen:', e); toast('❌ Löschen fehlgeschlagen'); }
+  aufbewahrungZeichnen(); aufbewahrungHinweis();
+};
+
+// ── APP-SPERRE MIT PIN (Einstellungen -> Sicherheit) ───────────────
+window.openAppSperre = () => {
+  if (window.__DEMO || !currentUser) { toast('In der Demo nicht verfügbar'); return; }
+  const d = sperreLesen(currentUser.uid);
+  document.getElementById('appsperre-status').innerHTML = d
+    ? `<span style="color:var(--accent2)">✓ Eingeschaltet – sperrt nach ${d.minuten} Min.</span>`
+    : '<span style="color:var(--muted)">Aus</span>';
+  document.getElementById('appsperre-min').innerHTML = SPERRE_MINUTEN.map(m =>
+    `<option value="${m}" ${(d ? d.minuten : 5) === m ? 'selected' : ''}>${m === 60 ? '1 Stunde' : m + (m === 1 ? ' Minute' : ' Minuten')} ohne Nutzung</option>`).join('');
+  document.getElementById('appsperre-pin1').value = '';
+  document.getElementById('appsperre-pin2').value = '';
+  document.getElementById('appsperre-meldung').textContent = '';
+  document.getElementById('appsperre-aus').style.display = d ? 'block' : 'none';
+  document.getElementById('appsperre-modal').classList.add('open');
+};
+window.speichereAppSperre = async () => {
+  const m = document.getElementById('appsperre-meldung');
+  const p1 = document.getElementById('appsperre-pin1').value, p2 = document.getElementById('appsperre-pin2').value;
+  if (!pinGueltig(p1)) { m.innerHTML = '<span style="color:var(--danger)">Die PIN muss aus 4 bis 6 Ziffern bestehen.</span>'; return; }
+  if (/^(\d)\1+$/.test(p1) || '0123456789'.includes(p1) || '9876543210'.includes(p1)) { m.innerHTML = '<span style="color:var(--danger)">Bitte keine leicht zu erratende PIN (z. B. 1111 oder 1234).</span>'; return; }
+  if (p1 !== p2) { m.innerHTML = '<span style="color:var(--danger)">Die beiden PINs stimmen nicht überein.</span>'; return; }
+  try {
+    await sperreEinrichten(currentUser.uid, p1, parseInt(document.getElementById('appsperre-min').value, 10));
+    appSperreNeuGestartet();
+    document.getElementById('appsperre-modal').classList.remove('open');
+    toast('🔒 App-Sperre ist eingeschaltet');
+  } catch (e) { m.innerHTML = '<span style="color:var(--danger)">Das hat nicht geklappt: ' + escHtml(e.message) + '</span>'; }
+};
+window.appSperreAus = () => {
+  if (!confirm('App-Sperre auf diesem Gerät ausschalten?')) return;
+  sperreEntfernen(currentUser.uid);
+  document.getElementById('appsperre-modal').classList.remove('open');
+  toast('App-Sperre ausgeschaltet');
 };
 
 // ── MEIN TAG ────────────────────────────────────────────────────────

@@ -433,6 +433,7 @@ import { getMessaging, getToken, onMessage, isSupported } from "https://www.gsta
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 // Amtlicher Ausbildungsnachweis: gemeinsame Vorlage mit der Kartei.
 import { THEORIE_GRUNDSTOFF, THEORIE_ZUSATZ, AN_KATEGORIEN, AN_TYP_FALLBACK, AN_PFLICHT, AN_PFLICHT_AUFSTIEG, nwZusatzThemen, nwThemaNr, nachweisHtml, zeigeDruckansicht } from "./nachweis.js";
+import { appSperreStarten } from "./app-sperre.js";
 
 // ── FIREBASE CONFIG ──
 const firebaseConfig = {
@@ -821,6 +822,8 @@ onAuthStateChanged(auth,async user=>{
   // die Kartei beim naechsten Start 20 Sekunden auf eine Anmeldung, die es
   // nie gab, und hier stand "Kein ADK-Konto gefunden".
   if(user&&user.isAnonymous){show('auth');return;}
+  // App-Sperre mit PIN (eingerichtet in der Kartei, gilt auch hier)
+  if(user){ try{ appSperreStarten(user.uid, ()=>doLogout()); }catch(e){ console.warn('App-Sperre:',e); } }
   // iPhone-Startbildschirm: erst "niemand angemeldet", Sekunden spaeter der
   // gespeicherte Nutzer. Wer zuletzt angemeldet war, wartet bis zu 20 s auf
   // dem Ladebildschirm statt den Login zu sehen (wie in index.html).

@@ -15,6 +15,7 @@ import { erkenneMaengel, notizAnhaengen } from '../diktat.js';
 const hier = dirname(fileURLToPath(import.meta.url));
 const ausFunctions = createRequire(join(hier, '..', 'functions', 'package.json'));
 const { kontaktMail, KONTAKT_AN } = ausFunctions('./kontakt.js');
+const { registrierungsMail, passwortMail } = ausFunctions('./betreiber.js');
 
 let ok = 0, schlecht = 0;
 const pruefe = (text, bed) => { if (bed) { ok++; console.log('  ✓', text); } else { schlecht++; console.log('  ✗', text); } };
@@ -80,6 +81,19 @@ pruefe('Antworten geht an den Absender', m.antwortAn === 'max@example.de');
 pruefe('kein Zeilenumbruch im Betreff (keine Kopfzeilen-Einschleusung)', !/[\r\n]/.test(m.betreff));
 pruefe('Nachricht bleibt mehrzeilig lesbar', m.text.includes('Hallo,\nich brauche Hilfe.'));
 pruefe('ungültige Absender-Adresse -> kein Reply-To', kontaktMail({ name: 'X', email: 'kaputt', art: 'frage', nachricht: '1234567890' }).antwortAn === '');
+
+console.log('Betreiber-Mails (statt EmailJS)');
+const r1 = registrierungsMail({ name: 'Fahrschule\nBcc: x@y.de', email: 'fs@example.de', username: 'fs1', typ: 'fahrschule' });
+pruefe('Registrierung: Empfänger ist der Betreiber', r1.an === 'kontakt@fahrsync.de');
+pruefe('Registrierung: Betreff einzeilig', !/[\r\n]/.test(r1.betreff) && r1.betreff.includes('Fahrschule'));
+pruefe('Registrierung: eigener Tageszähler', r1.lehrerUid === 'betreiber');
+const r2 = registrierungsMail({ name: 'Max', email: 'm@example.de', typ: 'fahrlehrer', fahrschuleName: 'FS Nord' });
+pruefe('Registrierung: Fahrlehrer mit Fahrschule', r2.text.includes('Fahrlehrer (→ FS Nord)'));
+const p1 = passwortMail({ username: 'max', kontakt: '0171 123' });
+pruefe('Passwort-Anfrage: Empfänger ist der Betreiber, Kontakt im Text', p1.an === 'kontakt@fahrsync.de' && p1.text.includes('0171 123'));
+pruefe('kein Reply-To an fremde Adressen', !r1.antwortAn && !p1.antwortAn);
+const ohneEmailjs = ['index.html', 'adk-platform.html'].every(f => !/emailjs\.(send|init)|vendor\/emailjs/.test(readFileSync(join(hier, '..', f), 'utf8')));
+pruefe('EmailJS ist aus App und Admin-Bereich entfernt', ohneEmailjs);
 
 console.log(`\n${ok} ok, ${schlecht} fehlgeschlagen`);
 process.exit(schlecht ? 1 : 0);

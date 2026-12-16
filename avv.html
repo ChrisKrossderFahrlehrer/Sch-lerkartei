@@ -31,7 +31,7 @@
 <div class="wrap">
   <a class="back" href="./">← Zur Startseite</a>
   <h1>Auftragsverarbeitungsvertrag (AVV)</h1>
-  <div class="sub">nach Art. 28 Abs. 3 DSGVO – Stand: 12.11.2026</div>
+  <div class="sub">nach Art. 28 Abs. 3 DSGVO – Stand: 16.12.2026</div>
 
   <div class="notice">
     ⚠️ <strong>Hinweis:</strong> Dieser Vertrag ist als Entwurf erstellt worden und wurde noch nicht von einem Rechtsanwalt oder einer Rechtsanwältin geprüft. Er orientiert sich an den amtlichen Formulierungshilfen der deutschen Datenschutzaufsichtsbehörden (u.a. Kurzpapier Nr. 13 der Datenschutzkonferenz sowie der Musterformulierung des Landesbeauftragten für den Datenschutz Baden-Württemberg), ersetzt aber keine individuelle Rechtsberatung.
@@ -84,6 +84,7 @@
   <ul>
     <li>Fahrschüler des Verantwortlichen</li>
     <li>Fahrlehrer und ggf. weitere Mitarbeitende, die im System des Verantwortlichen angelegt sind</li>
+    <li>Interessenten, die sich über die Online-Anmeldung des Verantwortlichen (fahrsync.de/anmeldung.html) anmelden, soweit der Verantwortliche diese Funktion freischaltet</li>
   </ul>
 
   <h2>§ 5 Pflichten und Rechte des Verantwortlichen</h2>
@@ -137,7 +138,10 @@
     <li><strong>Weitergabekontrolle:</strong> Verschlüsselte Datenübertragung ausschließlich über HTTPS/TLS</li>
     <li><strong>Speicherort:</strong> Datenspeicherung bei Google Cloud/Firebase in der Region europe-west3 (Frankfurt am Main, Deutschland)</li>
     <li><strong>Eingabekontrolle:</strong> Änderungen an Schülerdaten sind ausschließlich dem jeweils zugeordneten Fahrlehrer möglich; Bewertungen und Notizen sind dem eingebenden Konto zugeordnet</li>
-    <li><strong>Verfügbarkeit:</strong> Betrieb auf der Infrastruktur von Google Cloud/Firebase mit deren Redundanz- und Backup-Mechanismen</li>
+    <li><strong>Verfügbarkeit:</strong> Betrieb auf der Infrastruktur von Google Cloud/Firebase mit deren Redundanz; zusätzlich automatische Sicherungen der gesamten Datenbank (täglich, aufbewahrt 7 Tage; wöchentlich, aufbewahrt 12 Wochen) in der Region europe-west3. Eine Wiederherstellung erfolgt in eine getrennte Datenbank, ohne den laufenden Bestand zu überschreiben.</li>
+    <li><strong>Gerätesicherheit:</strong> Optionale App-Sperre mit PIN, die die Anwendung nach einstellbarer Zeit ohne Nutzung sperrt (Schutz bei Verlust oder Weitergabe des Geräts).</li>
+    <li><strong>Löschkonzept:</strong> Automatische Löschung abgelaufener Zugangscodes, Anfragen und nicht übernommener Online-Anmeldungen nach festen Fristen; 90-tägiger Papierkorb für gelöschte Schüler; Hinweis an den Verantwortlichen auf archivierte Schüler, deren Aufbewahrungsfrist abgelaufen ist (die Löschung selbst entscheidet der Verantwortliche).</li>
+    <li><strong>Prüfung der Zugriffsregeln:</strong> Vor jeder Veröffentlichung laufen automatisierte Tests, die die serverseitigen Sicherheitsregeln und die Mandantentrennung prüfen; ohne bestandene Tests wird nichts veröffentlicht.</li>
     <li><strong>Trennung nach Zweck:</strong> Test- und Entwicklungsumgebungen verwenden keine echten Kundendaten</li>
     <li><strong>Schwachstellenmanagement:</strong> Zeitnahes Einspielen sicherheitsrelevanter Aktualisierungen der eingesetzten Software-Bibliotheken</li>
     <li><strong>Verfahren im Sicherheitsvorfall:</strong> Internes Verfahren zur Erkennung, Eindämmung und Meldung von Datenschutzverletzungen gemäß § 8 dieses Vertrags</li>
@@ -149,7 +153,6 @@
     <tr><th>Unternehmen</th><th>Leistung</th><th>Ort der Verarbeitung</th></tr>
     <tr><td>Google Ireland Limited (Google Cloud / Firebase)</td><td>Hosting, Datenbank, Dateispeicher, Server-Funktionen, Authentifizierung, Push-Benachrichtigungen</td><td>europe-west3 (Frankfurt) – siehe § 7 zu etwaigen Drittlandbezügen</td></tr>
     <tr><td>IONOS SE, Elgendorfer Str. 57, 56410 Montabaur</td><td>Versand von System- und Benachrichtigungs-E-Mails, u. a. Terminabsagen und Hinweise auf frei gewordene Termine an Fahrschüler</td><td>Deutschland</td></tr>
-    <tr><td>EmailJS</td><td>Versand von Benachrichtigungs-E-Mails bei Neuregistrierung (nur Konto-, keine Schülerdaten)</td><td>ggf. außerhalb der EU/des EWR – abgesichert über EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO)</td></tr>
   </table>
   <p style="font-size:0.82rem;color:var(--muted)">Die Zahlungsabwicklung über PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxemburg bzw. – je nach gewählter Zahlungsart – über Stripe Payments Europe, Limited, Dublin, Irland erfolgt nicht als Unterauftragsverarbeitung im Sinne dieses Vertrags, da beide Anbieter insoweit als eigenständig Verantwortliche für die Zahlungsabwicklung auftreten. Betroffen sind hiervon ausschließlich die Vertrags- und Zahlungsdaten des Verantwortlichen selbst, nicht die Daten der Fahrschüler.</p>
 
