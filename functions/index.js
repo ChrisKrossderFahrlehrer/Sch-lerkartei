@@ -91,6 +91,17 @@ exports.pushNeueAnmeldung = onDocumentCreated('anmeldungen/{id}', async (event) 
     .catch((e) => console.warn('Anmeldung-Push:', e && e.message));
 });
 
+// Push an alle Betreiber-Konten (superadmins + Rolle superadmin)
+async function pushAnBetreiber(titel, text) {
+  const db = getFirestore();
+  const [sa, rolle] = await Promise.all([
+    db.collection('superadmins').get(),
+    db.collection('users').where('rolle', '==', 'superadmin').get(),
+  ]);
+  const uids = [...new Set([...sa.docs.map(d => d.id), ...rolle.docs.map(d => d.id)])].slice(0, 10);
+  await Promise.all(uids.map(uid => pushToLehrer(uid, titel, text, 'https://fahrsync.de/adk-platform.html').catch(() => {})));
+}
+
 // Kontaktformular (start.html): Mail an den Betreiber + Push aufs Handy
 // des Betreibers. Beides unabhaengig - scheitert eins, kommt das andere.
 exports.kontaktanfrageEingang = onDocumentCreated('kontaktanfragen/{id}', async (event) => {
@@ -99,16 +110,28 @@ exports.kontaktanfrageEingang = onDocumentCreated('kontaktanfragen/{id}', async 
   const db = getFirestore();
   try { await require('./kontakt').kontaktanfrageMelden(db, a); }
   catch (e) { console.warn('Kontakt-Mail:', e && e.message); }
-  try {
-    const [sa, rolle] = await Promise.all([
-      db.collection('superadmins').get(),
-      db.collection('users').where('rolle', '==', 'superadmin').get(),
-    ]);
-    const uids = [...new Set([...sa.docs.map(d => d.id), ...rolle.docs.map(d => d.id)])].slice(0, 10);
-    const name = String(a.name || 'Jemand').slice(0, 40);
-    await Promise.all(uids.map(uid => pushToLehrer(uid, '📨 Neue Kontaktanfrage',
-      `${name} hat über fahrsync.de geschrieben.`, 'https://fahrsync.de/adk-platform.html').catch(() => {})));
-  } catch (e) { console.warn('Kontakt-Push:', e && e.message); }
+  try { await pushAnBetreiber('📨 Neue Kontaktanfrage', `${String(a.name || 'Jemand').slice(0, 40)} hat über fahrsync.de geschrieben.`); }
+  catch (e) { console.warn('Kontakt-Push:', e && e.message); }
+});
+
+// Neue Registrierung -> Mail + Push an den Betreiber (ersetzt EmailJS im
+// Browser). Nur fuer Konten, die auf Freigabe warten - also echte
+// Registrierungen, nicht vom Betreiber selbst angelegte Konten.
+exports.neueRegistrierungMelden = onDocumentCreated('users/{uid}', async (event) => {
+  const u = event.data && event.data.data();
+  if (!u || u.status !== 'ausstehend' || !['fahrschul-admin', 'fahrlehrer'].includes(u.rolle)) return;
+  const { registrierungsMail, betreiberMelden } = require('./betreiber');
+  await betreiberMelden(getFirestore(), registrierungsMail(u));
+  try { await pushAnBetreiber('🆕 Neue Registrierung', `${String(u.name || 'Jemand').slice(0, 40)} hat sich registriert.`); }
+  catch (e) { console.warn('Registrierung-Push:', e && e.message); }
+});
+
+// "Passwort vergessen" in der App -> Mail an den Betreiber (ersetzt EmailJS).
+exports.passwortAnfrageMelden = onDocumentCreated('passwordResets/{id}', async (event) => {
+  const r = event.data && event.data.data();
+  if (!r || r.status !== 'offen') return;
+  const { passwortMail, betreiberMelden } = require('./betreiber');
+  await betreiberMelden(getFirestore(), passwortMail(r));
 });
 
 exports.pushNeueNachricht = onDocumentCreated('bookingMessages/{id}', async (event) => {

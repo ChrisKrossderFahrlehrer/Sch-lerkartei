@@ -24,13 +24,14 @@
       "functions/**",
       "tests/**",
       "werkzeug/**",
+      "datenschutz-doku/**",
       "firestore.rules",
       "firestore.indexes.json",
       "storage.rules",
       "CNAME",
       "LICENSE",
       "*.log",
-      "*.md"
+      "**/*.md"
     ],
     "headers": [
       {
