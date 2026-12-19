@@ -71,6 +71,17 @@ Hier entscheidet FahrSync selbst über Zweck und Mittel.
 | Empfänger | Google (Firebase Cloud Messaging) |
 | Löschung | Beim Abmelden oder Deaktivieren, ungültige Tokens automatisch |
 
+### A7 Starthilfe per E-Mail an neue Konten
+| | |
+|---|---|
+| Zweck | Willkommen mit Einrichtungshinweisen, Hilfsangebot ohne eingetragene Fahrstunde (Tag 3–6), Erinnerung vor Ende der Testzeit (Tag 10–14) |
+| Rechtsgrundlage | Art. 6 Abs. 1 lit. b DSGVO (Durchführung des Nutzungsvertrags) |
+| Betroffene | Inhaber neuer Konten (registriert ab 20.12.2026) |
+| Daten | E-Mail, Name, Registrierungsdatum, Abo-Stand, ob eine Fahrstunde eingetragen ist, Versandvermerk `users.startMails` |
+| Empfänger | IONOS (Versand über das Postfach des Betreibers) |
+| Widerspruch | In der App (`users.startMailsAus`) oder per Antwort „Stopp“ |
+| Löschung | Mit dem Konto |
+
 ---
 
 ## Teil B – FahrSync als Auftragsverarbeiter (Art. 30 Abs. 2 DSGVO)
@@ -93,3 +104,4 @@ Für jede Fahrschule bzw. jeden eigenständigen Fahrlehrer, mit dem ein AVV best
 | Datum | Änderung |
 |---|---|
 | 16.12.2026 | Erstfassung. EmailJS entfernt (alle Mails über IONOS); Sicherungen, Online-Anmeldung, Kontaktformular, App-Sperre und Aufbewahrungsfrist aufgenommen |
+| 19.12.2026 | A7 Starthilfe per E-Mail aufgenommen; Beispielschülerin in neuen Konten (Teil B: wird vom Fahrlehrer gelöscht wie jeder Schüler) |

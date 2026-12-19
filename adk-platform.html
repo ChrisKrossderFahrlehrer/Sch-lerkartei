@@ -1099,8 +1099,9 @@ async function renderAnalytics() {
     // oft in der Zukunft und sind noch nicht gefahren) und keine Eintraege von
     // Schuelern, die geloescht wurden (die Eintraege bleiben sonst stehen).
     const echteProtokolle = (protokollSnap, schuelerSnap) => {
-      const gueltig = new Set(schuelerSnap.docs.filter(d => d.data().archivGrund !== 'geloescht').map(d => d.id));
-      return protokollSnap.docs.map(d => d.data()).filter(p => p.typ !== 'planung' && gueltig.has(p.studentId));
+      // Beispielschuelerin neuer Konten (index.html, beispielPruefen) zaehlt nicht.
+      const gueltig = new Set(schuelerSnap.docs.filter(d => d.data().archivGrund !== 'geloescht' && d.data().beispiel !== true).map(d => d.id));
+      return protokollSnap.docs.map(d => d.data()).filter(p => p.typ !== 'planung' && p.beispiel !== true && gueltig.has(p.studentId));
     };
 
     // Schüler-Zahlen pro Fahrschule (nur Anzahl, kein Name)
@@ -1111,7 +1112,7 @@ async function renderAnalytics() {
         getDocs(query(collection(db,'protokoll'),   where('fahrschuleId','==',fs.id))),
       ]);
       // Gelöschte Schüler liegen 90 Tage im Papierkorb der App - nicht mitzählen.
-      const schueler = schuelerSnap.docs.map(d => d.data()).filter(s => s.archivGrund !== 'geloescht');
+      const schueler = schuelerSnap.docs.map(d => d.data()).filter(s => s.archivGrund !== 'geloescht' && s.beispiel !== true);
       const protokolle = echteProtokolle(protokollSnap, schuelerSnap);
       return {
         id: fs.id,
@@ -1142,7 +1143,7 @@ async function renderAnalytics() {
         getDocs(query(collection(db,'protokoll'), where('fahrschuleId','==',l.id))),
       ]);
       // Gelöschte Schüler liegen 90 Tage im Papierkorb der App - nicht mitzählen.
-      const schueler = schuelerSnap.docs.map(d => d.data()).filter(s => s.archivGrund !== 'geloescht');
+      const schueler = schuelerSnap.docs.map(d => d.data()).filter(s => s.archivGrund !== 'geloescht' && s.beispiel !== true);
       const protokolle = echteProtokolle(protokollSnap, schuelerSnap);
       return {
         id: l.id, name: l.name || 'Fahrlehrer', stadt: 'Eigenständig',
@@ -1188,6 +1189,7 @@ async function renderAnalytics() {
     body.innerHTML = `
       <div id="sa-kontakt"></div>
       <div id="sa-besucher"></div>
+      <div id="sa-neu"></div>
       <!-- Gesamt KPIs -->
       <div class="section-hd">📊 Plattform-Übersicht</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 16px">
@@ -1244,6 +1246,7 @@ async function renderAnalytics() {
     `;
     zeigeBesucher();
     zeigeKontaktanfragen();
+    zeigeNeueKonten(alleStats);
   } catch(e) {
     body.innerHTML = `<div style="padding:40px;text-align:center;color:var(--danger)">Fehler beim Laden: ${e.message}</div>`;
   }
@@ -1285,6 +1288,47 @@ window.kontaktStatus = async (id, status) => {
   try { await updateDoc(doc(db, 'kontaktanfragen', id), { status }); zeigeKontaktanfragen(); }
   catch (e) { alert('Speichern fehlgeschlagen: ' + e.message); }
 };
+
+// ── SUPERADMIN: Neue Konten, die beim Start haengen ──
+// Wer sich in den letzten 30 Tagen registriert hat und noch nicht richtig
+// losgelegt hat: E-Mail nie bestaetigt, keine Schueler oder keine einzige
+// Fahrstunde. Genau diese Leute lohnt es sich persoenlich anzuschreiben.
+// Nur Konto-Inhaber; Zahlen ohne die Beispielschuelerin.
+function zeigeNeueKonten(alleStats) {
+  const ziel = document.getElementById('sa-neu');
+  if (!ziel) return;
+  const jetzt = Date.now(), tag = 86400000;
+  const statsNachId = new Map((alleStats || []).map(s => [s.id, s]));
+  const liste = (window.__alleUsers || [])
+    .filter(u => u.rolle !== 'superadmin' && !u.loeschungAm
+      && (u.typ === 'fahrschule' || !u.fahrschuleId || u.fahrschuleId === u.id)
+      && (u.createdAt || 0) >= jetzt - 30 * tag && u.status !== 'gesperrt')
+    .map(u => {
+      const st = statsNachId.get(u.id);
+      let lage, farbe;
+      if (u.status === 'ausstehend') { lage = '✉️ E-Mail nicht bestätigt'; farbe = 'var(--danger)'; }
+      else if (!st || st.anzahlSchueler === 0) { lage = '👤 Noch keine Schüler'; farbe = 'var(--warn)'; }
+      else if (st.anzahlProtokolle === 0) { lage = '✍️ Noch keine Fahrstunde'; farbe = 'var(--accent)'; }
+      else return null;
+      return { u, st, lage, farbe, tage: Math.floor((jetzt - u.createdAt) / tag) };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.tage - b.tage);
+  ziel.innerHTML = `<div class="section-hd">🆘 Neue Konten – brauchen Hilfe <span style="color:var(--muted);font-weight:600">(${liste.length}, letzte 30 Tage)</span></div>`
+    + (liste.length ? liste.map(x => `
+      <div class="card" style="margin:0 16px 10px;padding:12px 14px">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+          <strong style="font-size:0.9rem">${escHtml(x.u.name || x.u.username || 'Ohne Namen')}</strong>
+          <span style="font-size:0.7rem;color:var(--muted);white-space:nowrap">vor ${x.tage} ${x.tage === 1 ? 'Tag' : 'Tagen'} · ${x.u.typ === 'fahrschule' ? 'Fahrschule' : 'Fahrlehrer'}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:0.78rem">
+          <span style="color:${x.farbe};border:1px solid ${x.farbe};border-radius:999px;padding:2px 8px;font-weight:700">${x.lage}</span>
+          ${x.u.email ? `<a href="mailto:${encodeURIComponent(x.u.email)}?subject=${encodeURIComponent('Kann ich dir beim Start mit FahrSync helfen?')}" style="color:var(--blue)">${escHtml(x.u.email)}</a>` : ''}
+          <span style="color:var(--muted)">zuletzt: ${x.u.letzteNutzung ? new Date(x.u.letzteNutzung).toLocaleDateString('de-DE') : 'nie'}</span>
+        </div>
+      </div>`).join('')
+      : '<div style="margin:0 16px 12px;font-size:0.8rem;color:var(--muted)">Alle neuen Konten haben losgelegt 🎉</div>');
+}
 
 // ── SUPERADMIN: Besucherzaehler (zaehler-besuche.js, besuche/JJJJ-MM-TT) ──
 // Nur Zahlen pro Tag - keine IP, kein Cookie. Woche und Monat sind die Summe
