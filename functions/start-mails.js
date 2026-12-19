@@ -14,9 +14,15 @@
 //   - Nur Konten ab START_HILFE_AB. Bestehende Kunden bekommen nichts.
 //   - Nur der Konto-Inhaber (Fahrschule oder eigenstaendiger Fahrlehrer),
 //     nie ein Fahrlehrer, der einer Fahrschule beigetreten ist.
-//   - Empfaenger ist ausschliesslich die E-Mail-Adresse des Kontos selbst.
-//   - Jede Mail hoechstens einmal (users.startMails.<stufe>), hoechstens eine
-//     Mail je Konto und Lauf.
+//   - Empfaenger und Registrierungsdatum kommen aus Firebase Auth (bestaetigte
+//     Anmelde-Adresse, Anlegezeit des Logins) - NICHT aus users/{uid}: Diese
+//     Felder kann der Kontoinhaber selbst aendern und so Mails des Betreibers
+//     an fremde Adressen umleiten.
+//   - Jede Mail hoechstens einmal. Der Vermerk steht in startMailsVersand/{uid}
+//     - eine Sammlung ohne Eintrag in den Firestore-Regeln, also nur fuer den
+//     Server. Klappt der Versand nicht (Tagesgrenze, Mailserver), wird der
+//     Vermerk wieder freigegeben und es am naechsten Tag erneut versucht.
+//   - Hoechstens eine Mail je Konto und Lauf.
 //   - Abschaltbar in der App (users.startMailsAus) oder per Antwort "Stopp".
 //   - Ohne eingerichtetes Postfach passiert nichts (kein Fehler).
 
@@ -34,16 +40,27 @@ function istInhaber(u, uid) {
   return u.typ === 'fahrschule' || !u.fahrschuleId || u.fahrschuleId === uid;
 }
 
-// Grundvoraussetzungen fuer JEDE Start-Mail
-function kommtInFrage(u, uid) {
-  if (!u || typeof u !== 'object') return false;
+// Grundvoraussetzungen fuer JEDE Start-Mail.
+// a = Angaben aus Firebase Auth: { email, emailVerified, erstellt (ms) }
+function kommtInFrage(u, uid, a) {
+  if (!u || typeof u !== 'object' || !a) return false;
   if (u.rolle === 'superadmin') return false;
   if (u.status !== 'aktiv') return false;
   if (u.startMailsAus === true) return false;
   if (u.loeschungAm) return false;
-  if (!(Number(u.createdAt) >= START_HILFE_AB)) return false;
-  if (!mailAdresseOk(u.email)) return false;
+  if (a.emailVerified !== true || !mailAdresseOk(a.email)) return false;
+  if (!(Number(a.erstellt) >= START_HILFE_AB)) return false;
   return istInhaber(u, uid);
+}
+
+// Firebase-Auth-Nutzer -> { email, emailVerified, erstellt }
+function authAngaben(rec) {
+  if (!rec) return null;
+  const erstellt = Date.parse(rec.metadata && rec.metadata.creationTime);
+  return { email: rec.email || '', emailVerified: rec.emailVerified === true, erstellt: Number.isFinite(erstellt) ? erstellt : 0 };
+}
+async function authLaden(holeNutzer, uid) {
+  try { return authAngaben(await holeNutzer(uid)); } catch (e) { return null; }
 }
 
 function vorname(u) {
@@ -124,26 +141,27 @@ function texte(stufe, u, restTage) {
 }
 
 // Welche Erinnerung ist heute faellig? (reine Funktion, getestet)
-// info: { hatFahrstunde: bool, ohneAbo: bool }
-function faelligeStufe(u, uid, jetzt, info) {
-  if (!kommtInFrage(u, uid)) return null;
-  const schon = (u.startMails && typeof u.startMails === 'object') ? u.startMails : {};
-  const tage = Math.floor((jetzt - Number(u.createdAt)) / TAG);
+// info: { hatFahrstunde: bool, ohneAbo: bool }, schon: Versandvermerke
+function faelligeStufe(u, uid, jetzt, info, a, schon = {}) {
+  if (!kommtInFrage(u, uid, a)) return null;
+  const tage = Math.floor((jetzt - Number(a.erstellt)) / TAG);
   if (tage >= 13 && tage <= 14 && info.ohneAbo && !schon.tag13) return 'tag13';
   if (tage >= 10 && tage <= 12 && info.ohneAbo && !schon.tag10) return 'tag10';
   if (tage >= 3 && tage <= 6 && !info.hatFahrstunde && !schon.tag3) return 'tag3';
   return null;
 }
 
-function restTage(u, jetzt) {
-  return Math.max(0, TESTTAGE - Math.floor((jetzt - Number(u.createdAt)) / TAG));
+function restTage(a, jetzt) {
+  return Math.max(0, TESTTAGE - Math.floor((jetzt - Number(a.erstellt)) / TAG));
 }
 
-function nachricht(stufe, u, uid, jetzt) {
-  const t = texte(stufe, u, restTage(u, jetzt));
+function nachricht(stufe, u, uid, jetzt, a) {
+  const t = texte(stufe, u, restTage(a, jetzt));
   if (!t) return null;
-  // Antworten gehen an das Kontakt-Postfach - die Mails laden ausdruecklich dazu ein.
-  return { an: u.email, antwortAn: KONTAKT_AN, lehrerUid: 'startmails', absenderName: 'Christopher von FahrSync', betreff: t.betreff, text: t.text };
+  // Antworten gehen an das Kontakt-Postfach - die Mails laden ausdruecklich
+  // dazu ein. Tagesgrenze je Konto (lehrerUid), nicht eine gemeinsame fuer
+  // alle Start-Mails - sonst fielen an einem vollen Tag Mails einfach aus.
+  return { an: a.email, antwortAn: KONTAKT_AN, lehrerUid: uid, absenderName: 'Christopher von FahrSync', betreff: t.betreff, text: t.text };
 }
 
 // Hat das Konto ein Abo (oder ist es ein Geschenk-Konto)? Dann keine
@@ -161,51 +179,85 @@ async function ohneAbo(db, u, uid) {
   return !src.abo || src.abo === 'free';
 }
 
+// Gibt es schon eine echte Fahrstunde? Ueber die Fahrschule gesucht (auch
+// Stunden angestellter Fahrlehrer zaehlen), nur Fahrstunden (keine
+// Planungen), die Beispielschuelerin (2 Eintraege) zaehlt nicht.
 async function hatFahrstunde(db, uid) {
-  const q = await db.collection('protokoll').where('uid', '==', uid).limit(10).get();
-  return q.docs.some(d => { const p = d.data(); return p.typ !== 'planung' && p.beispiel !== true; });
+  const q = await db.collection('protokoll').where('fahrschuleId', '==', uid).where('typ', '==', 'fahrstunde').limit(5).get();
+  return q.docs.some(d => d.data().beispiel !== true);
 }
 
-// Willkommens-Mail direkt nach der Freischaltung. Wirft nie.
-async function willkommenSenden(db, uid, senden = smtpSenden, jetzt = Date.now()) {
+// Versandvermerk reservieren (Transaktion: nie zwei gleichzeitig) und bei
+// Misserfolg wieder freigeben.
+const vermerkRef = (db, uid) => db.doc(`startMailsVersand/${uid}`);
+async function vermerkReservieren(db, uid, stufe, jetzt) {
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(vermerkRef(db, uid));
+    const d = s.exists ? s.data() : {};
+    if (d[stufe]) return false;
+    tx.set(vermerkRef(db, uid), { [stufe]: jetzt }, { merge: true });
+    return true;
+  });
+}
+async function vermerkFreigeben(db, uid, stufe) {
+  try { await vermerkRef(db, uid).set({ [stufe]: null }, { merge: true }); } catch (e) { /* egal */ }
+}
+async function vermerkeLaden(db, uid) {
+  const s = await vermerkRef(db, uid).get();
+  return s.exists ? (s.data() || {}) : {};
+}
+
+// Willkommens-Mail nach der Freischaltung. Ausgeloest ueber einen Auftrag
+// (willkommenAuftraege/{uid}), damit die Freischaltung nicht auf den
+// Mailserver warten muss. Wirft nie.
+async function willkommenSenden(db, uid, holeNutzer, senden = smtpSenden, jetzt = Date.now()) {
   try {
-    const ref = db.doc(`users/${uid}`);
-    const snap = await ref.get();
+    const snap = await db.doc(`users/${uid}`).get();
     if (!snap.exists) return false;
     const u = snap.data();
-    if (!kommtInFrage(u, uid)) return false;
-    if (u.startMails && u.startMails.willkommen) return false;
+    const a = await authLaden(holeNutzer, uid);
+    if (!kommtInFrage(u, uid, a)) return false;
     const cfg = await mailEinstellungenLaden(db);
     if (!cfg) return false;
-    // Erst vermerken, dann senden: lieber einmal keine Mail als zwei.
-    await ref.set({ startMails: { willkommen: jetzt } }, { merge: true });
-    return await mailVerschicken(db, cfg, nachricht('willkommen', u, uid, jetzt), senden, jetzt);
+    if (!(await vermerkReservieren(db, uid, 'willkommen', jetzt))) return false;
+    const ok = await mailVerschicken(db, cfg, nachricht('willkommen', u, uid, jetzt, a), senden, jetzt);
+    if (!ok) await vermerkFreigeben(db, uid, 'willkommen');
+    return ok;
   } catch (e) { console.warn('Willkommens-Mail:', e && e.message); return false; }
 }
 
-// Taeglicher Lauf fuer die Erinnerungen. Rueckgabe: Anzahl gesendet.
-async function erinnerungenStartSenden(db, senden = smtpSenden, jetzt = Date.now()) {
+// Taeglicher Lauf. Rueckgabe: Anzahl gesendet. Holt auch Willkommens-Mails
+// nach, die beim ersten Versuch nicht rausgingen.
+async function erinnerungenStartSenden(db, holeNutzer, senden = smtpSenden, jetzt = Date.now()) {
   const cfg = await mailEinstellungenLaden(db);
   if (!cfg) return 0;
-  const ab = Math.max(START_HILFE_AB, jetzt - 16 * TAG);
+  // Vorauswahl ueber users.createdAt (grosszuegig), entschieden wird mit
+  // dem Anlegedatum aus Firebase Auth.
+  const ab = Math.max(START_HILFE_AB, jetzt - 17 * TAG);
   const snap = await db.collection('users').where('createdAt', '>=', ab).limit(500).get();
   let n = 0;
   for (const d of snap.docs) {
     if (n >= MAX_JE_LAUF) break;
     const u = d.data();
-    if (!kommtInFrage(u, d.id)) continue;
+    if (u.status !== 'aktiv' || u.startMailsAus === true || !istInhaber(u, d.id)) continue;
     try {
-      const info = { hatFahrstunde: await hatFahrstunde(db, d.id), ohneAbo: await ohneAbo(db, u, d.id) };
-      const stufe = faelligeStufe(u, d.id, jetzt, info);
+      const a = await authLaden(holeNutzer, d.id);
+      if (!kommtInFrage(u, d.id, a)) continue;
+      const schon = await vermerkeLaden(db, d.id);
+      let stufe = null;
+      if (!schon.willkommen && jetzt - a.erstellt <= 3 * TAG) stufe = 'willkommen';
+      else stufe = faelligeStufe(u, d.id, jetzt,
+        { hatFahrstunde: await hatFahrstunde(db, d.id), ohneAbo: await ohneAbo(db, u, d.id) }, a, schon);
       if (!stufe) continue;
-      await d.ref.set({ startMails: { [stufe]: jetzt } }, { merge: true });
-      if (await mailVerschicken(db, cfg, nachricht(stufe, u, d.id, jetzt), senden, jetzt)) n++;
+      if (!(await vermerkReservieren(db, d.id, stufe, jetzt))) continue;
+      if (await mailVerschicken(db, cfg, nachricht(stufe, u, d.id, jetzt, a), senden, jetzt)) n++;
+      else await vermerkFreigeben(db, d.id, stufe);
     } catch (e) { console.warn('Start-Erinnerung:', e && e.message); }
   }
   return n;
 }
 
 module.exports = {
-  START_HILFE_AB, kommtInFrage, faelligeStufe, texte, nachricht, restTage,
+  START_HILFE_AB, kommtInFrage, faelligeStufe, texte, nachricht, restTage, authAngaben,
   willkommenSenden, erinnerungenStartSenden,
 };

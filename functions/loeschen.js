@@ -169,7 +169,8 @@ async function loescheKontoHart(uid) {
     for (const pfad of [`calendarTokens/${einUid}`, `calendarStatus/${einUid}`,
                         `kalenderUsers/${einUid}`, `bookingLinks/${einUid}`,
                         `studentSessions/${einUid}`, `mailZaehler/${einUid}`,
-                        `empfehlungen/${einUid}`, `fahrschulProfil/${einUid}`]) {
+                        `empfehlungen/${einUid}`, `fahrschulProfil/${einUid}`,
+                        `startMailsVersand/${einUid}`, `willkommenAuftraege/${einUid}`]) {
       await db.doc(pfad).delete().catch(() => {});
     }
     // Empfehlungscode: Ohne Konto fuehrt er ins Leere - mit entfernen.
