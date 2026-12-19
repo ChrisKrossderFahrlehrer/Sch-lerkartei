@@ -1386,8 +1386,12 @@ exports.kontoLoeschungBeantragen = onCall(
       const r = await kontoSelbstFreischalten(getFirestore(), request.auth.uid, request.auth.token);
       if (r.geaendert) {
         console.log('Konto automatisch freigeschaltet:', request.auth.uid);
-        // Willkommens-Mail mit Starthilfe (functions/start-mails.js). Wirft nie.
-        await require('./start-mails').willkommenSenden(getFirestore(), request.auth.uid);
+        // Willkommens-Mail mit Starthilfe (functions/start-mails.js): nur ein
+        // Auftrag, verschickt wird im Hintergrund (willkommenMailSenden) - die
+        // Freischaltung wartet so nie auf den Mailserver.
+        try {
+          await getFirestore().doc(`willkommenAuftraege/${request.auth.uid}`).set({ am: Date.now() });
+        } catch (e) { console.warn('Willkommens-Auftrag:', e && e.message); }
       }
       return r;
     }
@@ -1478,12 +1482,19 @@ exports.fahrstundenErinnerung = onSchedule(
     if (n) console.log('Fahrstunden-Erinnerungen gesendet:', n);
   });
 
-// Starthilfe per E-Mail fuer neue Konten (Tag 3, 10, 13 - functions/start-mails.js)
+// Starthilfe per E-Mail fuer neue Konten (functions/start-mails.js).
+// Empfaenger und Anlegedatum immer aus Firebase Auth (nicht aus users/{uid}).
+const authNutzer = (uid) => getAuth().getUser(uid);
+exports.willkommenMailSenden = onDocumentCreated('willkommenAuftraege/{uid}', async (event) => {
+  const db = getFirestore();
+  await require('./start-mails').willkommenSenden(db, event.params.uid, authNutzer);
+  try { await db.doc(`willkommenAuftraege/${event.params.uid}`).delete(); } catch (e) { /* egal */ }
+});
 exports.startHilfeMails = onSchedule(
   { schedule: 'every day 10:07', timeZone: 'Europe/Berlin', timeoutSeconds: 300, memory: '256MiB' },
   async () => {
-    const n = await require('./start-mails').erinnerungenStartSenden(getFirestore());
-    if (n) console.log('Start-Erinnerungen gesendet:', n);
+    const n = await require('./start-mails').erinnerungenStartSenden(getFirestore(), authNutzer);
+    if (n) console.log('Start-Mails gesendet:', n);
   });
 
 exports.taeglichesAufraeumen = onSchedule(

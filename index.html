@@ -13420,7 +13420,11 @@ async function beispielPruefen() {
     const themen = {};
     ADK_THEMEN.slice(0, 2).forEach((g, gi) => g.items.forEach((n, i) => { if (i < 5) themen[n] = gi === 0 ? (i < 3 ? 4 : 3) : 2; }));
     const fsId = currentUser._fahrschuleId || uid;
-    const ref = await dbAdd(collection(db, 'students'), {
+    // Feste Kennungen statt zufaelliger: Laeuft das gleichzeitig auf zwei
+    // Geraeten, schreiben beide dieselben Dokumente - es entsteht nie eine
+    // zweite Lena.
+    const ref = doc(db, 'students', 'beispiel_' + uid);
+    await dbSet(ref, {
       uid, fahrschuleId: fsId, beispiel: true,
       vorname: 'Lena', nachname: 'Beispiel', geburt: '', strasse: '', plz: '', ort: '',
       bf17Override: '', klasse: 'B', klassen: ['B'], zielStunden: zielFuerKlasse('B'), zielSchaltstunden: null,
@@ -13433,11 +13437,11 @@ async function beispielPruefen() {
       ],
       archiviert: false, pinned: true, createdAt: jetzt
     });
-    const proto = (o) => dbAdd(collection(db, 'protokoll'), {
+    const proto = (nr, o) => dbSet(doc(db, 'protokoll', 'beispiel_' + uid + '_' + nr), {
       studentId: ref.id, uid, fahrschuleId: fsId, beispiel: true, unterschrift: null, typ: 'fahrstunde', ...o });
-    await proto({ datum: datum(4), notiz: 'Grundfahraufgaben auf dem Übungsplatz, Anfahren am Berg klappt schon gut.',
+    await proto(1, { datum: datum(4), notiz: 'Grundfahraufgaben auf dem Übungsplatz, Anfahren am Berg klappt schon gut.',
       maengel: ['🅿️ Einparken'], sterne: 3, stunde: 1, fortschritt: 4, kategorie: 'Üst', beginn: '15:30', minuten: 45, createdAt: jetzt - 4 * tag });
-    await proto({ datum: datum(1), notiz: 'Erste Überlandfahrt, sicher im Kreisverkehr. Beim Spurwechsel den Schulterblick üben.',
+    await proto(2, { datum: datum(1), notiz: 'Erste Überlandfahrt, sicher im Kreisverkehr. Beim Spurwechsel den Schulterblick üben.',
       maengel: ['🔀 Spurwechsel', '👁️ Schulterblick'], sterne: 4, stunde: 2, fortschritt: 8, kategorie: 'UL', beginn: '14:30', minuten: 90, createdAt: jetzt - tag });
   } catch(e) {
     console.warn('Beispielschülerin:', e);
@@ -13451,8 +13455,14 @@ window.beispielLoeschen = async () => {
   try {
     activeId = null;
     goBack();
+    // Wie "Endgültig löschen" im Papierkorb: Der Server (papierkorbSchueler)
+    // löscht erst, wenn der Schüler als gelöscht markiert ist UND
+    // sofortLoeschen gesetzt ist - dann auch seine Beispiel-Fahrstunden.
+    const jetzt = Date.now();
     if (window.__DEMO) await dbDel(doc(db, 'students', id));
-    else await dbUpd(doc(db, 'students', id), { sofortLoeschen: true });
+    else await dbUpd(doc(db, 'students', id), {
+      archiviert: true, archiviertAm: jetzt, archivGrund: 'geloescht',
+      geloeschtAm: jetzt, geloeschtVon: currentUser?.uid || null, pinned: false, sofortLoeschen: true });
     toast('🗑️ Beispiel gelöscht – jetzt deine echten Schüler anlegen');
   } catch(e) { console.warn('beispielLoeschen:', e); toast('❌ Löschen fehlgeschlagen'); }
 };
