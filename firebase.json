@@ -65,6 +65,13 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/demo",
+        "destination": "/index.html?start=demo",
+        "type": 302
+      }
     ]
   },
   "emulators": {

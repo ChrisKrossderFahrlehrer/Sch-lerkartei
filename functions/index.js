@@ -1384,7 +1384,11 @@ exports.kontoLoeschungBeantragen = onCall(
     if (aktion === 'konto-freischalten') {
       if (!request.auth) throw new HttpsError('unauthenticated', 'Bitte anmelden.');
       const r = await kontoSelbstFreischalten(getFirestore(), request.auth.uid, request.auth.token);
-      if (r.geaendert) console.log('Konto automatisch freigeschaltet:', request.auth.uid);
+      if (r.geaendert) {
+        console.log('Konto automatisch freigeschaltet:', request.auth.uid);
+        // Willkommens-Mail mit Starthilfe (functions/start-mails.js). Wirft nie.
+        await require('./start-mails').willkommenSenden(getFirestore(), request.auth.uid);
+      }
       return r;
     }
     // Eine unbekannte Aktion darf NIE als Loeschantrag durchgehen.
@@ -1472,6 +1476,14 @@ exports.fahrstundenErinnerung = onSchedule(
   async () => {
     const n = await erinnerungenSenden(getFirestore(), pushToSchueler);
     if (n) console.log('Fahrstunden-Erinnerungen gesendet:', n);
+  });
+
+// Starthilfe per E-Mail fuer neue Konten (Tag 3, 10, 13 - functions/start-mails.js)
+exports.startHilfeMails = onSchedule(
+  { schedule: 'every day 10:07', timeZone: 'Europe/Berlin', timeoutSeconds: 300, memory: '256MiB' },
+  async () => {
+    const n = await require('./start-mails').erinnerungenStartSenden(getFirestore());
+    if (n) console.log('Start-Erinnerungen gesendet:', n);
   });
 
 exports.taeglichesAufraeumen = onSchedule(

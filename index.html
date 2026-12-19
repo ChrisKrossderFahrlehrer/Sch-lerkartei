@@ -1476,7 +1476,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
   <p style="margin:0 0 8px">FahrSync ist eine webbasierte Verwaltungssoftware für Fahrschulen und Fahrlehrer: Ausbildungsnachweis, Fahrstunden-Protokoll mit Unterschrift, Lernfortschritt jedes Schülers sowie optional ein Termin-Kalender mit Online-Buchung.</p>
   <p style="color:#8b949e;font-size:0.85rem">Bitte JavaScript aktivieren, um FahrSync zu nutzen.</p>
 </div></noscript>
-<div id="demo-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--accent);color:#0d1117;padding:6px 12px;font-size:0.76rem;font-weight:700;align-items:center;justify-content:center;gap:10px"><span>🎮 DEMO – Änderungen werden nicht gespeichert</span><button onclick="endDemo()" style="background:#0d1117;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:0.7rem;font-weight:700;cursor:pointer">Beenden</button></div>
+<div id="demo-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--accent);color:#0d1117;padding:6px 12px;font-size:0.76rem;font-weight:700;align-items:center;justify-content:center;gap:10px"><span>🎮 DEMO – Änderungen werden nicht gespeichert</span><button onclick="demoTeilen()" style="background:transparent;color:#0d1117;border:1.5px solid #0d1117;border-radius:6px;padding:2px 9px;font-size:0.7rem;font-weight:700;cursor:pointer">📤 Teilen</button><button onclick="endDemo()" style="background:#0d1117;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:0.7rem;font-weight:700;cursor:pointer">Beenden</button></div>
 
 <!-- OFFLINE-BANNER -->
 <div id="offline-bar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:8000;background:#f0b429;color:#0d1117;padding:8px 16px;font-size:0.78rem;font-weight:700;align-items:center;justify-content:center;gap:8px;font-family:'Manrope',sans-serif">
@@ -1723,7 +1723,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
       Wir haben eine Bestätigungs-E-Mail an<br><strong id="ev-email" style="color:var(--text)"></strong><br>geschickt.
       Bitte klicke auf den Link darin, um dein Konto zu aktivieren.
     </p>
-    <button class="btn btn-primary" style="width:100%;margin-top:20px" onclick="pruefeEmailBestaetigt()" id="btn-ev-check">✓ Ich habe bestätigt – weiter</button>
+    <p style="color:var(--muted);font-size:0.78rem;line-height:1.5;margin:10px 0 0">Keine Mail da? Schau bitte auch im <b>Spam-Ordner</b> nach. Sobald du bestätigt hast, geht es hier <b>automatisch</b> weiter.</p>
+    <a id="ev-postfach" href="#" target="_blank" rel="noopener" style="display:none;width:100%;margin-top:18px;box-sizing:border-box;text-align:center;text-decoration:none;background:var(--accent2);color:#fff;font-weight:800;font-size:0.95rem;border-radius:12px;padding:14px 16px">📬 Postfach öffnen</a>
+    <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="pruefeEmailBestaetigt()" id="btn-ev-check">✓ Ich habe bestätigt – weiter</button>
     <button class="btn-sheet-cancel" style="width:100%;margin-top:10px" onclick="sendeBestaetigungErneut()" id="btn-ev-resend">E-Mail erneut senden</button>
     <button class="btn-sheet-cancel" style="width:100%;margin-top:10px;background:transparent" onclick="doLogout()">Abmelden</button>
     <div id="ev-status" style="margin-top:14px;font-size:0.76rem;color:var(--muted)"></div>
@@ -1964,6 +1966,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 
       <strong style="color:var(--text)">6. Weitere eingesetzte Dienstleister</strong><br>
       Für den Versand automatischer Benachrichtigungs-E-Mails (z.B. bei Neuregistrierungen, Passwort-Anfragen, Kontaktanfragen oder Terminabsagen) wird ausschließlich das E-Mail-Postfach des Betreibers bei IONOS SE (Elgendorfer Str. 57, 56410 Montabaur, Rechenzentren in Deutschland) genutzt; ausgelöst wird der Versand von unseren Server-Funktionen in Frankfurt am Main. Dabei werden lediglich die für die jeweilige Benachrichtigung notwendigen Angaben (z.B. Name, E-Mail-Adresse) übermittelt. Ein Versand über Dienste außerhalb der EU findet nicht statt.<br>
+      <u>Starthilfe per E-Mail:</u> Nach der Registrierung erhalten Konto-Inhaber eine Willkommens-E-Mail mit Hinweisen zur Einrichtung, ggf. eine Nachricht mit Hilfsangebot, falls nach einigen Tagen noch keine Fahrstunde eingetragen ist, sowie eine Erinnerung vor Ende der kostenlosen Testzeit. Dafür werden nur die E-Mail-Adresse, der Name des Kontos, das Registrierungsdatum, der Abo-Stand und die Angabe verwendet, ob bereits eine Fahrstunde eingetragen ist (Art. 6 Abs. 1 lit. b DSGVO, Durchführung des Nutzungsvertrags). Diese E-Mails lassen sich jederzeit in der App unter Einstellungen → „E-Mail-Tipps zum Start“ oder per kurzer Antwort abbestellen.<br>
       <u>E-Mails aus dem Kalender:</u> Hat die Fahrschule bei einem Fahrschüler eine E-Mail-Adresse hinterlegt, erhält dieser eine E-Mail, wenn sein Fahrlehrer eine gebuchte Fahrstunde absagt oder – sofern er auf der Warteliste steht – ein Termin frei wird. Die E-Mails werden vom Server über das Postfach des Betreibers versendet; sie enthalten nur den Vornamen des Empfängers, den Namen des Fahrlehrers und der Fahrschule, den Termin sowie den persönlichen Buchungslink. Jede E-Mail geht an genau einen Empfänger. Ohne hinterlegte Adresse wird keine E-Mail versendet.<br>
       <u>Push-Benachrichtigungen</u> werden über Firebase Cloud Messaging der Google Ireland Ltd. zugestellt; übermittelt werden das Geräte-Token und der Text der Benachrichtigung. Benachrichtigungen, die auf dem Sperrbildschirm erscheinen, nennen bei Stornierungen keine Schülernamen.<br><br>
 
@@ -2742,6 +2745,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         <button class="btn-sheet-cancel" id="btn-abo-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');aboVerwaltenOeffnen()">💳 Abo verwalten &amp; kündigen</button>
         <button class="btn-sheet-cancel" onclick="document.getElementById('settings-modal').classList.remove('open');openMeineRechnungen()" style="background:var(--surface2);margin-bottom:8px">🧾 Meine Rechnungen</button>
         <button class="btn-sheet-cancel" id="btn-invite-settings" style="display:none;background:var(--surface2);margin-bottom:8px" onclick="document.getElementById('settings-modal').classList.remove('open');openInviteModal()">👥 Fahrlehrer einladen</button>
+        <label id="einst-startmails" style="display:none;align-items:center;gap:10px;background:var(--surface2);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:0.85rem;font-weight:700;cursor:pointer">
+          <input type="checkbox" id="chk-startmails" onchange="startMailsUmschalten(this.checked)" style="width:20px;height:20px;accent-color:var(--accent2)">
+          <span style="flex:1">✉️ E-Mail-Tipps zum Start<span style="display:block;font-size:0.7rem;font-weight:600;color:var(--muted);margin-top:2px">Hilfe beim Einrichten und Erinnerung vor Ende der Testzeit</span></span>
+        </label>
       </div>
     </details>
     <details class="einst-gruppe">
@@ -2877,7 +2884,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
     </div>
     <div style="color:var(--muted);font-size:0.9rem;max-width:320px;line-height:1.6">
       Deine Registrierung wurde erfolgreich übermittelt.<br>
-      Du wirst freigeschaltet sobald der Administrator deine Anfrage geprüft hat.
+      Wenn du einer Fahrschule beitrittst, schaltet dich deren Inhaber frei – sag ihm am besten kurz Bescheid.
     </div>
     <div id="warte-name" style="background:var(--surface2);border:1px solid var(--border);
          border-radius:12px;padding:12px 20px;font-size:0.85rem;color:var(--muted)"></div>
@@ -2887,7 +2894,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
         ✉️ Was passiert als nächstes?
       </div>
       <div style="font-size:0.75rem;color:var(--muted);line-height:1.6">
-        Du erhältst eine E-Mail sobald dein Konto aktiviert wurde. Danach kannst du dich normal einloggen.
+        Sobald du freigeschaltet bist, kannst du dich normal anmelden. Dauert es länger? Schreib uns: kontakt@fahrsync.de
       </div>
     </div>
     <button onclick="doLogout()" style="margin-top:8px;background:none;border:1px solid var(--border);
@@ -3590,7 +3597,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [onclick]:focus-visi
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
 import { signInAnonymously, getAuth, initializeAuth, browserSessionPersistence, setPersistence, browserLocalPersistence, indexedDBLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, enableIndexedDbPersistence, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, getDocs, getDoc, serverTimestamp, Timestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, enableIndexedDbPersistence, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, getDocs, getDocsFromServer, getDoc, serverTimestamp, Timestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 import { getStorage, ref, uploadBytes, getDownloadURL, listAll, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 // Amtlicher Ausbildungsnachweis und Druckansicht: gemeinsam mit dem Kalender.
@@ -4124,6 +4131,17 @@ window.startDemo = () => {
   document.getElementById('screen-list').classList.add('active');
   const bn = document.getElementById('demo-banner'); if (bn) bn.style.display='flex';
   try { renderList(); } catch(e) { console.error(e); }
+};
+// Demo an Kollegen schicken: kurzer Link (firebase.json leitet /demo auf
+// index.html?start=demo um). Ohne Teilen-Funktion: in die Zwischenablage.
+window.demoTeilen = async () => {
+  const url = 'https://fahrsync.de/demo';
+  const text = 'Schau dir mal FahrSync an – die digitale Schülerkartei für Fahrlehrer. Die Demo geht ohne Anmeldung:';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'FahrSync – Demo', text, url }); return; }
+  } catch(e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('🔗 Link kopiert – jetzt z. B. in WhatsApp einfügen'); }
+  catch(e) { prompt('Diesen Link verschicken:', url); }
 };
 window.endDemo = () => { window.__DEMO = false; try{location.reload();}catch(e){} };
 /* ==== ENDE DEMO-MODUS ==== */
@@ -5189,6 +5207,8 @@ async function loadAboStatus(uid) {
     window.__kontoSeit = src.createdAt || null;
   } catch(e) { console.error('Abo-Check:', e); }
   try { testzeitHinweis(); } catch(e) {}
+  try { if (Array.isArray(students) && !students.length && window.__fsProfilGeladen) beispielPruefen(); } catch(e) {}
+  try { startMailsSchalterZeigen(); } catch(e) {}
   // werbefrei: SuperAdmin-Geschenkkonten bleiben trotz 'free' ohne Werbebanner
   (aboStatus === 'free' && !aboWerbefrei) ? showBanner() : hideBanner();
   updateAboUI();
@@ -6190,6 +6210,7 @@ function listenStudents() {
     renderList();
     if (activeId) renderDetail();
     try { aktualisiereStartCheck(); } catch(e) {}
+    try { if (!students.length) beispielPruefen(); } catch(e) {}
     try { aufbewahrungHinweis(); } catch(e) {}
     ladeBroadcast(); // Nachricht vom SuperAdmin prüfen/anzeigen
 
@@ -6948,7 +6969,7 @@ function renderStudentCard(s) {
   const _delay = window.__cardAnim ? ('animation-delay:' + Math.min((window.__cardIdx++) * 0.028, 0.45) + 's;') : '';
   return `<div class="student-card${_anim}" onclick="openDetail('${s.id}')" style="${_delay}${(unread||expiryAbgelaufen)?'border-color:rgba(248,81,73,0.4)':''}">
     ${avatarHtml(s, c)}
-    <div style="flex:1;min-width:0"><div class="sc-name">${s.pinned?'📌 ':''}${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}${geburtstagTag(s)} ${bf17Tag}</div><div class="sc-meta">${meta}</div>${notifHTML}${(!s.archiviert && !istGeloescht(s)) ? `<button type="button" class="schnell-stunde" onclick="event.stopPropagation();schnellStunde('${s.id}')" aria-label="Fahrstunde eintragen für ${escHtml(s.vorname)}">＋ Fahrstunde</button>` : ''}</div>
+    <div style="flex:1;min-width:0"><div class="sc-name">${s.pinned?'📌 ':''}${escapeHtmlEigen(s.vorname)} ${escapeHtmlEigen(s.nachname)}${geburtstagTag(s)} ${bf17Tag}${s.beispiel===true?' <span style="font-size:0.62rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px;vertical-align:middle">🧪 Beispiel</span>':''}</div><div class="sc-meta">${meta}</div>${notifHTML}${(!s.archiviert && !istGeloescht(s)) ? `<button type="button" class="schnell-stunde" onclick="event.stopPropagation();schnellStunde('${s.id}')" aria-label="Fahrstunde eintragen für ${escHtml(s.vorname)}">＋ Fahrstunde</button>` : ''}</div>
     <div class="sc-right">
       <button onclick="event.stopPropagation();togglePin('${s.id}')" title="${s.pinned?'Lösen':'Anpinnen'}" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;opacity:${s.pinned?'1':'0.35'};line-height:1">📌</button>
       <div class="progress-ring-wrap">
@@ -7355,7 +7376,7 @@ function renderDetail() {
       })()}
     </div>` : '';
 
-  document.getElementById('detail-body').innerHTML= renderNaechstesMalBlock(s) + klasseSettingsHTML +
+  document.getElementById('detail-body').innerHTML= beispielBanner(s) + renderNaechstesMalBlock(s) + klasseSettingsHTML +
     buildPruefungsCheckliste(s, klasse, ADK, SONDER) + `
     <div class="section-block">
       <div class="section-header">
@@ -12860,9 +12881,29 @@ const TUTORIAL_STEPS = [
   },
 ];
 
+// Kurzfassung fuer neue Konten: zeigt direkt auf die Beispielschuelerin.
+// Ziele als Funktion, weil die Karte erst nach dem Laden existiert.
+const beispielKarte = () => { const b = beispielSchueler(); return b ? document.querySelector('.student-card[onclick*="' + b.id + '"]') : null; };
+const TUTORIAL_KURZ = [
+  { emoji: '👋', title: 'Willkommen bei FahrSync!',
+    text: 'Damit du alles gefahrlos ausprobieren kannst, wartet hier schon Lena – eine Beispielschülerin. Tippe auf ihre Karte, um ihre Akte mit Prüfungsampel und Pflichtfahrten zu sehen.',
+    target: beispielKarte },
+  { emoji: '✍️', title: 'Fahrstunde eintragen',
+    text: 'Nach der Stunde einfach auf „＋ Fahrstunde“ tippen: Art, Dauer und Mängel antippen – dein Schüler unterschreibt direkt auf dem Handy. Probier es bei Lena aus!',
+    target: () => { const k = beispielKarte(); return k ? k.querySelector('.schnell-stunde') : null; } },
+  { emoji: '➕', title: 'Deine echten Schüler',
+    text: 'Hier legst du deine Schüler an – einzeln oder als ganze Liste aus Excel. Lena löschst du später mit einem Tipp in ihrer Akte.',
+    target: 'fab-add' },
+  { emoji: '🙋', title: 'Ich helfe dir gern',
+    text: 'Keine Lust abzutippen? Schick mir deine Schülerliste an kontakt@fahrsync.de, ich trage sie dir ein. Alles Weitere findest du unter ⚙️ → ❓ Hilfe.',
+    target: null },
+];
+let tutSchritte = TUTORIAL_STEPS;
+
 let tutStep = 0;
 
 window.startTutorial = () => {
+  tutSchritte = (!window.__DEMO && beispielSchueler()) ? TUTORIAL_KURZ : TUTORIAL_STEPS;
   // Sicherstellen dass Schülerliste sichtbar ist
   document.querySelectorAll('.screen').forEach(sc => { sc.classList.remove('active'); sc.style.display=''; });
   document.getElementById('screen-list').classList.add('active');
@@ -12873,7 +12914,7 @@ window.startTutorial = () => {
 
 window.tutNext = () => {
   tutStep++;
-  if (tutStep >= TUTORIAL_STEPS.length) {
+  if (tutStep >= tutSchritte.length) {
     skipTutorial();
     return;
   }
@@ -12886,8 +12927,8 @@ window.skipTutorial = () => {
 };
 
 function renderTutStep() {
-  const step = TUTORIAL_STEPS[tutStep];
-  const total = TUTORIAL_STEPS.length;
+  const step = tutSchritte[tutStep];
+  const total = tutSchritte.length;
   const isLast = tutStep === total - 1;
 
   // Tooltip text
@@ -12906,9 +12947,11 @@ function renderTutStep() {
   const highlight = document.getElementById('tutorial-highlight');
   const card      = document.getElementById('tutorial-card');
 
-  if (step.target) {
-    const el = document.getElementById(step.target);
-    if (el) {
+  const el = !step.target ? null
+    : typeof step.target === 'function' ? step.target() : document.getElementById(step.target);
+  if (el && typeof step.target === 'function') { try { el.scrollIntoView({ block: 'center' }); } catch(e) {} }
+  if (el) {
+    {
       const r = el.getBoundingClientRect();
       const pad = 8;
       highlight.style.display = 'block';
@@ -12933,7 +12976,7 @@ function renderTutStep() {
     card.style.left = '50%';
     card.style.transform = 'translate(-50%, -50%)';
   }
-  if (step.target) card.style.transform = 'none';
+  if (el) card.style.transform = 'none';
 }
 
 // Auto-Tutorial beim ersten Login
@@ -12945,7 +12988,16 @@ function checkFirstTime() {
       // Pflicht-Fenster - es startet jetzt erst, wenn das Passwort gesetzt ist.
       const erst = document.getElementById('erstlogin-modal');
       if (erst && erst.style.display === 'flex') { window.__tutorialNachErstlogin = true; return; }
-      startTutorial();
+      // Neue Konten: bis zu 6 s auf die Beispielschuelerin warten, damit die
+      // kurze Fassung des Rundgangs direkt auf sie zeigen kann.
+      let n = 0;
+      const los = () => {
+        if (localStorage.getItem('tutorialSeen')) return;
+        const warten = !window.__DEMO && (window.__kontoSeit === undefined || istNeuesKonto()) && !beispielSchueler();
+        if (warten && n++ < 12) { setTimeout(los, 500); return; }
+        startTutorial();
+      };
+      los();
     }, 800);
   }
 }
@@ -13277,7 +13329,7 @@ window.startCheckSchritt = (k) => {
   else if (k === 'fahrstunde' || k === 'nachweis' || k === 'portal') {
     // Diese Schritte passieren in der Akte eines Schuelers: die erste oeffnen
     // und kurz sagen, wo es weitergeht.
-    const erster = (students || []).find(x => !x.archiviert && !istGeloescht(x));
+    const erster = beispielSchueler() || (students || []).find(x => !x.archiviert && !istGeloescht(x));
     if (!erster) { openAddModal(); toast('Lege zuerst einen Schüler an'); return; }
     // "+ Fahrstunde" steht direkt auf der Karte in der Schuelerliste.
     if (k === 'fahrstunde') { toast('Tippe in der Schülerliste beim Schüler auf „+ Fahrstunde“'); return; }
@@ -13301,12 +13353,12 @@ function aktualisiereStartCheck() {
   // Wer schon laenger mit FahrSync arbeitet (mehrere Schueler, Fahrstunden
   // eingetragen), braucht die Liste nicht - sonst taucht sie bei
   // bestehenden Kunden wegen der neuen Punkte ploetzlich wieder auf.
-  const sl = (students || []);
+  const sl = (students || []).filter(x => x.beispiel !== true);
   if (sl.length >= 5 && sl.some(x => (x.fahrstunden || 0) > 0)) { box.style.display = 'none'; return; }
   const schritte = [
     { k:'adresse',  t:'Adresse der Fahrschule eintragen', h:'Für Rechnungen und Ausbildungsnachweis', ok: window.__fsAdresseOk },
-    { k:'schueler', t:'Schüler anlegen', h:'Einzeln oder ganze Liste aus Excel importieren', ok: (students || []).length > 0 },
-    { k:'fahrstunde', t:'Erste Fahrstunde eintragen', h:'Mit Unterschrift direkt auf dem Handy', ok: lsGet('fs_start_stunde') === '1' || (students || []).some(x => (x.fahrstunden || 0) > 0) },
+    { k:'schueler', t:'Schüler anlegen', h:'Einzeln oder ganze Liste aus Excel importieren', ok: sl.length > 0 },
+    { k:'fahrstunde', t:'Erste Fahrstunde eintragen', h:'Mit Unterschrift direkt auf dem Handy', ok: lsGet('fs_start_stunde') === '1' || sl.some(x => (x.fahrstunden || 0) > 0) },
     { k:'nachweis', t:'Ausbildungsnachweis ansehen', h:'Amtliches Formular, fertig zum Drucken', ok: lsGet('fs_start_nachweis') === '1' },
     { k:'portal', t:'Schüler-Portal freischalten', h:'Dein Schüler sieht Fortschritt und Termine', ok: lsGet('fs_start_portal') === '1' },
   ];
@@ -13329,6 +13381,105 @@ function aktualisiereStartCheck() {
         + '<span style="display:block;font-size:0.72rem;color:var(--muted)">' + x.h + '</span></span>'
         + (x.ok ? '' : '<span style="color:var(--accent);font-weight:800">›</span>') + '</button>').join('')
     + '</div>';
+}
+
+// ══ STARTHILFE FUER NEUE KONTEN ════════════════════════════════════
+// Wer sich neu registriert, sah bisher eine leere Liste. Jetzt bekommt jedes
+// NEUE Konto (ab START_HILFE_AB, nur Inhaber) einmalig eine Beispielschuelerin
+// "Lena Beispiel" mit zwei Fahrstunden - zum gefahrlosen Ausprobieren.
+// Bestehende Konten bekommen nie etwas, und es wird nie etwas geaendert oder
+// geloescht, was der Fahrlehrer selbst angelegt hat. Die Beispielschuelerin
+// ist markiert (beispiel:true), zaehlt nicht in "Erste Schritte" und der
+// Betreiber-Statistik und laesst sich in ihrer Akte mit einem Tipp loeschen.
+// Gleicher Stichtag wie functions/start-mails.js.
+const START_HILFE_AB = 1797724800000; // 20.12.2026 00:00 UTC
+function istNeuesKonto() {
+  return !!window.__billingOwner && !window.__DEMO && (Number(window.__kontoSeit) || 0) >= START_HILFE_AB;
+}
+function beispielSchueler() {
+  return (students || []).find(s => s.beispiel === true && !s.archiviert && !istGeloescht(s)) || null;
+}
+let __beispielLaeuft = false;
+async function beispielPruefen() {
+  if (__beispielLaeuft || !istNeuesKonto() || !currentUser || !currentUser.uid) return;
+  const uid = currentUser.uid;
+  if (lsGet('fs_beispiel_' + uid)) return;
+  __beispielLaeuft = true;
+  try {
+    // Nur wenn das Konto wirklich leer ist - direkt beim Server gefragt, nicht
+    // aus dem Zwischenspeicher (der kann beim ersten Start leer sein).
+    const prof = await getDoc(doc(db, 'users', uid));
+    if (!prof.exists() || prof.data().beispielAngelegt) { lsSet('fs_beispiel_' + uid, '1'); return; }
+    const vorhanden = await getDocsFromServer(query(collection(db, 'students'), where('fahrschuleId', '==', currentUser._fahrschuleId || uid)));
+    if (!vorhanden.empty) { lsSet('fs_beispiel_' + uid, '1'); await dbUpd(doc(db, 'users', uid), { beispielAngelegt: Date.now() }); return; }
+    // Erst vermerken, dann anlegen: lieber kein Beispiel als zwei.
+    await dbUpd(doc(db, 'users', uid), { beispielAngelegt: Date.now() });
+    lsSet('fs_beispiel_' + uid, '1');
+    const jetzt = Date.now(), tag = 86400000;
+    const datum = (vorTagen) => alsLokalesDatum(new Date(jetzt - vorTagen * tag));
+    const themen = {};
+    ADK_THEMEN.slice(0, 2).forEach((g, gi) => g.items.forEach((n, i) => { if (i < 5) themen[n] = gi === 0 ? (i < 3 ? 4 : 3) : 2; }));
+    const fsId = currentUser._fahrschuleId || uid;
+    const ref = await dbAdd(collection(db, 'students'), {
+      uid, fahrschuleId: fsId, beispiel: true,
+      vorname: 'Lena', nachname: 'Beispiel', geburt: '', strasse: '', plz: '', ort: '',
+      bf17Override: '', klasse: 'B', klassen: ['B'], zielStunden: zielFuerKlasse('B'), zielSchaltstunden: null,
+      fahrstunden: 2, sonderfahrten: { ueber: 1 }, themen, customThemen: {}, customFields: {},
+      notes: 'Beispielschülerin zum Ausprobieren – kann jederzeit gelöscht werden.',
+      schaltstunden: 0, testfahrtBestanden: false, pruefOrg: pruefOrgVorgabe(),
+      merkAufgaben: [
+        { id: 'bsp1', text: 'Schulterblick beim Spurwechsel', art: 'schlecht', erledigt: false, am: jetzt - tag },
+        { id: 'bsp2', text: 'Erste Autobahnfahrt', art: 'naechstes', erledigt: false, am: jetzt - tag },
+      ],
+      archiviert: false, pinned: true, createdAt: jetzt
+    });
+    const proto = (o) => dbAdd(collection(db, 'protokoll'), {
+      studentId: ref.id, uid, fahrschuleId: fsId, beispiel: true, unterschrift: null, typ: 'fahrstunde', ...o });
+    await proto({ datum: datum(4), notiz: 'Grundfahraufgaben auf dem Übungsplatz, Anfahren am Berg klappt schon gut.',
+      maengel: ['🅿️ Einparken'], sterne: 3, stunde: 1, fortschritt: 4, kategorie: 'Üst', beginn: '15:30', minuten: 45, createdAt: jetzt - 4 * tag });
+    await proto({ datum: datum(1), notiz: 'Erste Überlandfahrt, sicher im Kreisverkehr. Beim Spurwechsel den Schulterblick üben.',
+      maengel: ['🔀 Spurwechsel', '👁️ Schulterblick'], sterne: 4, stunde: 2, fortschritt: 8, kategorie: 'UL', beginn: '14:30', minuten: 90, createdAt: jetzt - tag });
+  } catch(e) {
+    console.warn('Beispielschülerin:', e);
+  } finally { __beispielLaeuft = false; }
+}
+window.beispielLoeschen = async () => {
+  const s = getStudent(activeId);
+  if (!s || s.beispiel !== true) return;
+  if (!confirm('Beispielschülerin „Lena Beispiel“ löschen?\n\nIhre Beispiel-Fahrstunden werden mit gelöscht. Deine eigenen Schüler bleiben unberührt.')) return;
+  const id = activeId;
+  try {
+    activeId = null;
+    goBack();
+    if (window.__DEMO) await dbDel(doc(db, 'students', id));
+    else await dbUpd(doc(db, 'students', id), { sofortLoeschen: true });
+    toast('🗑️ Beispiel gelöscht – jetzt deine echten Schüler anlegen');
+  } catch(e) { console.warn('beispielLoeschen:', e); toast('❌ Löschen fehlgeschlagen'); }
+};
+function beispielBanner(s) {
+  if (!s || s.beispiel !== true) return '';
+  return '<div class="card" style="margin:0 0 12px;padding:12px 14px;border:1px dashed var(--accent);display:flex;gap:10px;align-items:center">'
+    + '<div style="font-size:1.4rem">🧪</div>'
+    + '<div style="flex:1;min-width:0;font-size:0.8rem;line-height:1.45"><b>Beispielschülerin zum Ausprobieren.</b> Trag ruhig eine Fahrstunde ein oder sieh dir den Ausbildungsnachweis an – hier kann nichts kaputtgehen.</div>'
+    + '<button type="button" onclick="beispielLoeschen()" style="flex-shrink:0;background:none;border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:8px 10px;font:inherit;font-size:0.75rem;font-weight:700;cursor:pointer">Löschen</button></div>';
+}
+
+// E-Mail-Tipps zum Start abschalten (functions/start-mails.js)
+window.startMailsUmschalten = async (an) => {
+  if (!currentUser || window.__DEMO) return;
+  try {
+    await dbUpd(doc(db, 'users', currentUser.uid), { startMailsAus: !an });
+    toast(an ? '✓ Start-Tipps per E-Mail an' : '✓ Keine Start-Tipps mehr per E-Mail');
+  } catch(e) { toast('Speichern fehlgeschlagen'); }
+};
+async function startMailsSchalterZeigen() {
+  const box = document.getElementById('einst-startmails');
+  if (!box || !istNeuesKonto()) return;
+  try {
+    const d = await getDoc(doc(db, 'users', currentUser.uid));
+    document.getElementById('chk-startmails').checked = !(d.exists() && d.data().startMailsAus === true);
+    box.style.display = 'flex';
+  } catch(e) {}
 }
 
 // ══ RECHNUNGSADRESSE + RECHNUNGEN ═══════════════════════════════════
@@ -14084,11 +14235,45 @@ function aktualisiereBetaKnopf() {
 
 
 // ══ E-MAIL-BESTAETIGUNG (nur neu registrierte Konten, siehe onAuthStateChanged) ═══
+// Webmail der gaengigen Anbieter - der Knopf "Postfach oeffnen" spart das
+// Suchen. Unbekannte Anbieter: kein Knopf (mailto: oeffnet kein Postfach).
+const POSTFACH_LINKS = {
+  'gmail.com':'https://mail.google.com/', 'googlemail.com':'https://mail.google.com/',
+  'gmx.de':'https://www.gmx.net/', 'gmx.net':'https://www.gmx.net/', 'gmx.at':'https://www.gmx.at/', 'gmx.ch':'https://www.gmx.ch/',
+  'web.de':'https://web.de/', 't-online.de':'https://email.t-online.de/', 'freenet.de':'https://webmail.freenet.de/',
+  'outlook.com':'https://outlook.live.com/mail/', 'outlook.de':'https://outlook.live.com/mail/', 'hotmail.com':'https://outlook.live.com/mail/',
+  'hotmail.de':'https://outlook.live.com/mail/', 'live.de':'https://outlook.live.com/mail/', 'live.com':'https://outlook.live.com/mail/',
+  'icloud.com':'https://www.icloud.com/mail/', 'me.com':'https://www.icloud.com/mail/',
+  'yahoo.com':'https://mail.yahoo.com/', 'yahoo.de':'https://mail.yahoo.com/',
+  'mail.de':'https://mail.de/', 'posteo.de':'https://posteo.de/', 'aol.com':'https://mail.aol.com/', 'ionos.de':'https://mail.ionos.de/',
+};
+function postfachLink(email) {
+  const dom = String(email || '').split('@')[1];
+  return dom ? (POSTFACH_LINKS[dom.toLowerCase()] || null) : null;
+}
+let __evTimer = null;
 function zeigeEmailVerifyBildschirm(email) {
   document.querySelectorAll('.screen').forEach(s => { s.classList.remove('active'); s.style.display=''; });
   document.getElementById('screen-email-verify').classList.add('active');
   const el = document.getElementById('ev-email');
   if (el) el.textContent = email || '';
+  const pf = document.getElementById('ev-postfach');
+  const link = postfachLink(email);
+  if (pf) { if (link) { pf.href = link; pf.style.display = 'block'; } else pf.style.display = 'none'; }
+  // Automatisch weiter, sobald der Link in der Mail angeklickt wurde - auch
+  // wenn das auf einem anderen Geraet passiert. Alle 5 s, hoechstens 30 min,
+  // nur solange dieser Bildschirm sichtbar ist.
+  if (__evTimer) clearInterval(__evTimer);
+  const seit = Date.now();
+  __evTimer = setInterval(async () => {
+    const sichtbar = document.getElementById('screen-email-verify').classList.contains('active');
+    if (!sichtbar || !auth.currentUser || Date.now() - seit > 30 * 60000) { clearInterval(__evTimer); __evTimer = null; return; }
+    if (document.visibilityState === 'hidden') return;
+    try {
+      await auth.currentUser.reload();
+      if (auth.currentUser.emailVerified) { clearInterval(__evTimer); __evTimer = null; location.reload(); }
+    } catch(e) {}
+  }, 5000);
 }
 
 window.pruefeEmailBestaetigt = async () => {
